@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>饿狗厨房 · V0.6.1</title>
+<style>
+/* 以宽高限制同一个比例，安全区也参与计算。 */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#183629;color:#fff5cf;font:bold 18px system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(ellipse at center,#90683c,#28392d 72%,#10251e)}
+main{width:100%;height:100%;display:grid;place-items:center;container-type:size}
+canvas{display:block;width:min(100vw,177.77778vh);aspect-ratio:16/9;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 5px 58px #13090588}
+@supports (width:1cqw){canvas{width:min(100cqw,177.77778cqh)}}
+#loading,#rotate{position:fixed;inset:0;text-align:center;place-content:center;background:#214535}
+#loading:not([hidden]){display:grid}#rotate{display:none}
+#rotate b{font-size:32px;margin-bottom:10px}
+@media(orientation:portrait){#rotate{display:grid}main{visibility:hidden}}
+</style></head>
+<body>
+<main><canvas width="1440" height="810" aria-label="饿狗厨房"></canvas></main>
+<div id="loading">正在准备开门营业…</div>
+<div id="rotate"><b>饿狗厨房</b>请将手机横过来，看看整间餐厅</div>
+<!-- packed -->
+<script src="src/config.js"></script>
+<script src="src/menu.js"></script>
+<script src="src/assets.js"></script>
+<script src="src/economy.js"></script>
+<script src="src/game.js"></script>
+<script src="src/cooking.js"></script>
+<script src="src/stations.js"></script>
+<script src="src/paths.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/dog.js"></script>
+<script src="src/server.js"></script>
+<script src="src/timeline.js"></script>
+<script src="src/view.js"></script>
+<script src="src/stage.js"></script>
+<script src="src/kitchen.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/counters.js"></script>
+<script src="src/advice.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/input.js"></script>
+<script src="src/progression.js"></script>
+<script src="src/victory.js"></script>
+<script src="src/main.js"></script>
+</body></html>
