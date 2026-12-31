@@ -14,7 +14,8 @@
   tm.step(0);v.draw();sound.sync(g,document.hidden);
   for(const e of g.events.splice(0))sound.play(e.type,e);
   globalThis.onKitchenPaint?.(canvas);
-  const label=v.mapOpen?'关卡地图 · 已解锁至第 '+(g.wallet.unlocked+1)+' 关 · '+g.wallet.best.reduce((s,n)=>s+n,0)+' 星':tm.opening?'开门中':g.screen==='home'?'开门营业':g.paused?'营业暂停':g.screen==='result'?(g.stars?'营业成功 · '+g.stars+'星 · '+(g.trial?'练习':('入账 '+(g.earned+g.bonusCoins)+' 币 · 点宝箱查看明细')):'未达目标'):v.tip();
+  if(!v.choosing&&canvas.style.cursor.includes('svg+xml'))canvas.style.cursor='default';
+  const label=v.choosing?'选择你的角色 · 已选择'+HK.chefs[HK.chefIndex(g.wallet.chef)].name:v.mapOpen?'关卡地图 · 已解锁至第 '+(g.wallet.unlocked+1)+' 关 · '+g.wallet.best.reduce((s,n)=>s+n,0)+' 星':tm.opening?'开门中':g.screen==='home'?'开门营业':g.paused?'营业暂停':g.screen==='result'?(g.stars?'营业成功 · '+g.stars+'星 · '+(g.trial?'练习':('入账 '+(g.earned+g.bonusCoins)+' 币 · 点宝箱查看明细')):'未达目标'):v.tip();
   const state=label+(g.trial?' · 新品试做':' · 第'+(g.index+1)+'关')+' · 完成'+(g.done||0)+'单 · 本局净收'+(g.earned||0)+' · 钱包'+g.wallet.coins+'狗狗币'+
    (g.screen==='home'?(sound.started&&sound.enabled?' · 音乐已开启':''):g.trial?' · 练习保护':' · 评分'+g.rating+' · 超时'+g.lost+'单');
   if(canvas.getAttribute('aria-label')!==state)canvas.setAttribute('aria-label',state);

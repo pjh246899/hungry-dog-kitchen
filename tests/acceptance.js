@@ -29,6 +29,16 @@ async function acceptance(v,canvas,dispatch,report){
   frame(.4);check(g.slots[0]?.kind===k||g.job?.food?.kind===k,'plate '+k)
  }
  frame();
+ // 角色选择不会解锁关卡、消耗金币或提前开始订单时钟。
+ check(g.wallet.chef==='sun','初始黄衣');
+ tap('chooseChef','chef1');check(v.choosing&&g.wallet.chef==='sun','粉衣锁定');
+ dispatch('pointermove',point('chef2'));
+ check(canvas.style.cursor.includes('svg+xml'),'专属光标');
+ tap('chef2','chefBack');
+ check(!v.choosing&&g.wallet.chef==='mint'&&new HK.Wallet(g.wallet.storage).chef==='mint','切换并读档');
+ tap('chooseChef','chef1','chef0','chefBack');
+ check(g.wallet.chef==='sun'&&g.wallet.coins===0&&!clock.opening&&!g.active,'换回黄衣');
+ report('角色选择、锁定、光标及读档通过');
  // 新档首关可玩，锁定节点只提示，不允许点击穿透。
  tap('map');check(v.mapOpen&&v.hits.filter(h=>h.id.startsWith('level')).length===15,'全图');
  tap('level14');check(v.mapOpen&&!clock.opening&&g.index===0,'锁关');
