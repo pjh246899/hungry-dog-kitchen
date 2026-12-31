@@ -75,33 +75,15 @@ class View extends HK.Paint{
   if(opening){
    this.hits=[];this.alpha(ramp(age,3.78,4.25),()=>this.rect(0,0,W,H,0,'#fff1ca'));return;
   }
-  if(!this.audio.started&&this.audio.enabled){
-   this.button('listen',132,127,204,58,'开启音乐',()=>this.audio.unlock(),'sage',24);
-  }
-  this.button('shop',450,57,200,64,'设备商城',()=>g.shop=true,'gold',28);this.purse(31,29);if(g.wallet.cans){this.panel(204,29,121,52,false,26);this.img('tin',234,54,50);this.text('× '+g.wallet.cans,288,55,24)}this.small('sound',1370,57,()=>this.audio.toggle());
-  this.button('chooseChef',1167,237,275,66,'选择你的角色',()=>this.openChefs(),'sage',29);
-  this.button('map',1167,150,275,66,'关卡地图',()=>this.showMap(),'gold',31);
-  this.paw(1063,150,19,'#7c4319');
-  this.button('trial',1167,61,281,72,'菜品练习',()=>{this.audio.play('open');a.open(Math.min(g.wallet.unlocked,g.index),true)},'sage',31);
-  if(g.level.menu.includes('burger'))this.img('burger',1066,60,63);
-  this.panel(514,305,412,60,false,30);this.text(g.level.line,720,336,28,'#703f1f',800,395);
-  const i=g.index,locked=i>g.wallet.unlocked;
-  this.panel(571,497,298,59,true,28);this.text('第 '+(i+1)+' 关  ·  '+g.level.name,720,527,26,'#fffae2',800,267);
-  if(i>0)this.small('prev',520,527,()=>g.index--);
-  if(i<g.wallet.unlocked)this.small('next',920,527,()=>g.index++);
-  this.button('start',720,648,369,100,locked?'先玩第 '+(g.wallet.unlocked+1)+' 关':'开门营业',()=>{this.audio.play('open');a.open(locked?g.wallet.unlocked:i)},locked?'white':'gold',locked?32:43);
-  this.text(g.level.intro,720,748,26,'#fff9e4',800,498,'#633b1e');
-  if(g.wallet.best[i])for(let k=0;k<3;k++)this.star(679+k*41,454,20,k<g.wallet.best[i]);
-  if(g.wallet.volatile)this.text('仅本次保存',110,179,19,'#fffce5',700,166,'#5e321d');
  }
  draw(){
   const {g,c}=this;this.hits=[];c.save();c.imageSmoothingEnabled=true;
-  if(g.screen==='home'){if(this.choosing)this.chefPage();else if(this.mapOpen)this.levelMap();else this.title()}else{
+  if(g.screen==='home'){if(this.mapOpen)this.levelMap();else if(this.clock.opening)this.title();else this.foyer()}else{
    this.stage();this.hud();if(g.active)this.heatHud();
    if(g.paused||g.screen==='result')this.modal();
    else if(g.t<.25)this.alpha(1-g.t/.25,()=>this.rect(0,0,W,H,0,'#fff1ca'));
   }
-  if(g.screen==='home'&&g.shop)this.storefront();
+
   if(this.drag&&g.active)this.img(this.drag.food.kind,this.drag.x,this.drag.y,107);
   for(const r of this.clock.ripples){
    const p=sat((this.t-r.t)/.41);this.alpha((1-p)*.92,()=>this.oval(r.x,r.y,13+p*34,13+p*34,null,'#fff4af',5));

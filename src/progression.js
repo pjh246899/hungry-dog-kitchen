@@ -20,10 +20,10 @@ Object.assign(HK.Wallet.prototype,{
   const [key,,level,cost,,requires]=HK.items[i];
   if(!this.best[level-1]||requires&&!this.gear[requires])return false;
   if(key==='plate'&&this.gear.plate&&!this.gear.returned){
-   delete this.gear.plate;this.gear.returned=true;this.coins+=cost;
+   delete this.gear.plate;this.gear.returned=true;this.coins+=cost;this.logEntry('退回'+HK.items[i][1],cost);
   }else{
    if(this.coins<cost||this.gear[key]||key==='can'&&this.cans>=3)return false;
-   this.coins-=cost;if(key==='can')this.cans++;else this.gear[key]=true;
+   this.coins-=cost;this.logEntry(HK.items[i][1],-cost);if(key==='can')this.cans++;else this.gear[key]=true;
   }
   this.save();return true;
  }
@@ -76,6 +76,7 @@ Object.assign(HK.Game.prototype,{
   this.stars=completed?this.level.goals.filter(x=>this.earned>=x).length:0;
   this.bonusCoins=this.stars&&!this.wallet.best[this.index]?10:0;
   this.wallet.coins+=this.earned+this.bonusCoins;
+  this.wallet.logEntry('第 '+(this.index+1)+' 关结算',this.earned+this.bonusCoins);
   if(this.stars)this.wallet.record(this.index,this.stars);else this.wallet.save();
  }
 });

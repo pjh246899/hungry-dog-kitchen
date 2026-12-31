@@ -3,10 +3,9 @@ HK.connect=function(canvas,v,redraw){
  const g=v.g,a=v.audio,tm=v.clock;
  let start;
  // 商城滚动独立于切台手势，移动超过阈值后松开不会误购。
- const scroll=dy=>{v.shopY=Math.max(0,Math.min(v.shopMax||0,(v.shopY||0)+dy));redraw()};
  canvas.addEventListener('wheel',e=>{
   if(g.screen!=='home'||!g.shop)return;
-  e.preventDefault();scroll(e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?480:1));
+  e.preventDefault();if(!v.choosing&&Date.now()>(v.wheelUntil||0)){v.flip(Math.sign(e.deltaY||e.deltaX));v.wheelUntil=Date.now()+280;redraw()}
  },{passive:false});
  const point=ev=>{
   const r=canvas.getBoundingClientRect();const x=(ev.clientX-r.left)*W/r.width,y=(ev.clientY-r.top)*H/r.height;
@@ -18,9 +17,9 @@ HK.connect=function(canvas,v,redraw){
  });
  canvas.addEventListener('pointermove',e=>{
   if(start?.shop&&g.shop&&e.isPrimary){
-   const {y}=point(e);
-   if(start.scroll||Math.abs(y-start.y)>8){start.scroll=true;const delta=(start.lastY??start.y)-y;start.lastY=y;v.pressed='';scroll(delta)}
-   return
+   const {x,y}=point(e);
+   if(Math.hypot(x-start.x,y-start.y)>25){start.scroll=true;v.pressed=""}
+   if(start.scroll)return
   }
   if(start?.can&&g.active&&e.isPrimary){
    const {x,y}=point(e);if(Math.hypot(x-start.x,y-start.y)>7)v.drag={x,y,food:{kind:'tin'}};
@@ -34,7 +33,7 @@ HK.connect=function(canvas,v,redraw){
   if(!e.isPrimary)return;
   const {x,y,h}=point(e),before=v.pressed;v.pressed='';v.hover='';
   const from=start;start=null;const drag=v.drag;v.drag=null;
-  if(from?.scroll)return;
+  if(from?.scroll){const dx=from.x-x,dy=from.y-y;if(g.shop&&!v.choosing&&Math.max(Math.abs(dx),Math.abs(dy))>65)v.flip(Math.sign(Math.abs(dx)>Math.abs(dy)?dx:dy));redraw();return}
   if(from?.can&&g.active&&drag){
    if(h?.id.startsWith('dog')){
     const prev=g.canMode;g.canMode=true;
@@ -58,6 +57,6 @@ HK.connect=function(canvas,v,redraw){
   }
  });
  window.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!e.repeat){if(v.choosing)v.closeChefs();else if(v.mapOpen)v.closeMap();else g.pause(!g.paused);redraw()}});
+ if(e.key==='Escape'&&!e.repeat){if(g.shop||v.overlay)v.dismiss();else if(v.mapOpen)v.closeMap();else g.pause(!g.paused);redraw()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){g.pause();start=null;v.drag=null;v.pressed=''}redraw()});
 };

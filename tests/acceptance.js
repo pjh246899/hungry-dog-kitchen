@@ -33,12 +33,14 @@ async function acceptance(v,canvas,dispatch,report){
  frame();
  // 角色选择不会解锁关卡、消耗金币或提前开始订单时钟。
  check(g.wallet.chef==='sun','初始黄衣');
- tap('chooseChef','chef1');check(v.choosing&&g.wallet.chef==='sun','粉衣锁定');
+ tap('wallet','goShop','chooseChef','items','more','more','more','more','detail13');
+ check(v.product===13&&g.wallet.ledger.length===0,'浏览不扣费');tap('back','wallet','earn','mapBack');
+ tap('shop','chooseChef','chef1');check(v.choosing&&g.wallet.chef==='sun','粉衣锁定');
  dispatch('pointermove',point('chef2'));
  check(canvas.style.cursor.includes('svg+xml'),'专属光标');
- tap('chef2','chefBack');
+ tap('chef2','equip','back');
  check(!v.choosing&&g.wallet.chef==='mint'&&new HK.Wallet(g.wallet.storage).chef==='mint','切换并读档');
- tap('chooseChef','chef1','chef0','chefBack');
+ tap('shop','chooseChef','chef1','chef0','equip','back');
  check(g.wallet.chef==='sun'&&g.wallet.coins===0&&!clock.opening&&!g.active,'换回黄衣');
  report('角色选择、锁定、光标及读档通过');
  // 新档首关可玩，锁定节点只提示，不允许点击穿透。
@@ -73,13 +75,14 @@ async function acceptance(v,canvas,dispatch,report){
   report('L'+(i+1)+' sales='+g.sales+' tips='+g.tips+' stars='+g.stars+' served='+g.paidIds.size);
   const buy=[0,1,-1,2,3][i];
   if(buy>=0){
-   tap('store','detail'+buy,'buy'+buy);check(g.wallet.gear[HK.items[buy][0]],'upgrade '+buy);tap('back')
-  }else tap('home','next');
+   tap('store');if(buy>=3)tap('more');tap('detail'+buy,'buy'+buy);check(g.wallet.gear[HK.items[buy][0]],'upgrade '+buy);tap('back')
+  }else tap('home');;
  }
  const restored=new HK.Wallet(g.wallet.storage);
+ check(restored.ledger.length===3&&restored.ledger[0].amount===-40&&restored.ledger[1].amount>0,'流水与购买记录');
  check(restored.coins===g.wallet.coins&&restored.best.slice(0,5).every(s=>s===3),'save');
- tap('prev','start');frame(7);prepare('green');frame(1.6);check(g.sales===10,'salad replay');frame(55);check(g.rating<100,'timeout');
- tap('pause','home','trial');frame(9);check(!v.hits.some(h=>h.id==='nav2'||h.id==='nav3'),'练习隐藏工位');frame(55);check(g.lost===0,'trial');
+ tap('map','level4');frame(7);prepare('green');frame(1.6);check(g.sales===10,'salad replay');frame(55);check(g.rating<100,'timeout');
+ tap('pause','home','menu','trial');frame(9);check(!v.hits.some(h=>h.id==='nav2'||h.id==='nav3'),'练习隐藏工位');frame(55);check(g.lost===0,'trial');
  // 6–15 关使用原画布逐关检查隐藏规则、多桌坐标、订单与结算；第 14 关检查限时截止。
  const consume=(d)=>{let n=0;while((d.eating||d.spare)&&n++<8){
   if(d.eating){const {food,ordered}=d.eating;if(ordered)d.left.splice(d.left.indexOf(food.kind),1);d.sat=Math.min(d.target,d.sat+g.cfg.recipes[food.kind].value);d.eating=null;
@@ -119,9 +122,9 @@ async function acceptance(v,canvas,dispatch,report){
  salad();tap('carrot','dice','dice','mix');check(g.slots[1]?.kind==='green'&&g.produce.cuts===2,'已切胡萝卜也能留在案板');
  tap('mix');salad();tap('mix');check(g.slots[2]?.kind==='salad','保留的胡萝卜可做全料');
  tap('pause','home','shop');const money=g.wallet.coins;
- drag('detail5','detail2');check(v.shopY>0&&money===g.wallet.coins,'滚动不购买');
+ drag('detail2','detail0');check(v.product===3&&money===g.wallet.coins,'滚动不购买');
  for(let i=0;i<4;i++){dispatch('pointerdown',[350,650]);dispatch('pointermove',[350,190]);dispatch('pointerup',[350,190]);frame()}
- tap('detail13');check(v.hits.some(h=>h.id==='buy13')&&money===g.wallet.coins,'查看末件不扣款');
+ tap('detail13');check(v.product===13&&money===g.wallet.coins,'查看末件不扣款');
  // 任意一关重玩仍沿用开场保护和原存档，不再领取首通。
  tap('back','map');const history=g.wallet.best.join(),cash=g.wallet.coins;
  tap('level2');frame(3);check(clock.opening&&g.screen==='home'&&!v.mapOpen,'地图开场');
