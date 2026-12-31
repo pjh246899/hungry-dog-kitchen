@@ -51,7 +51,7 @@ Object.assign(HK.View.prototype,{
     const x=1028+i*112;
     this.oval(x,674,38,38,i===z?'#276044':'#ffe5af','#fff4cd',3);
     this.text(i+1,x,675,30,i===z?'#fff8d4':'#85421d',900);
-    this.text(word,x,741,24,'#633216',800,95,'#fff3c6')
+    this.text([false,g.gear.auto,g.gear.double,g.gear.autoPlate][i]?'自动'+word:word,x,741,24,'#633216',800,95,'#fff3c6')
    })
   }
 
@@ -60,7 +60,7 @@ Object.assign(HK.View.prototype,{
   if(p.soup)this.soup();
   const first=p.panStart,count=g.gear.double?2:1,pw=(p.panEnd-first)/count;
   for(let i=0;i<count;i++)this.fryZone(i?'pan2':'pan',first+pw*i,first+pw*(i+1));
-  const ready=g.panList().some(a=>a.ready&&!g.burnt(a));
+  const ready=!!g.readyMeat();
   const bowl=this.zone('bowl',p.panEnd,p.bowlEnd,401,575,0,()=>g.setBowl(),ready);
   this.fit('bowl',bowl.x,bowl.y+6,Math.min(172,bowl.w-9),107);
   if(!g.cleanBowl)this.fit('bowl',bowl.x,bowl.y-9,Math.min(172,bowl.w-9),107);
@@ -89,13 +89,14 @@ Object.assign(HK.View.prototype,{
    if(h==='spray')for(let i=0;i<9;i++)this.oval(x+36*Math.sin(i*6+t),y+23*Math.cos(i+t*6),17,15,'#ffffffe0');
    const name=h==='trash'?'丢弃 −'+g.cost(a):done?g.panLabel(a):(a.use==='patty'?'肉饼':a.use?'肉粒':g.cfg.recipes[a.kind].name)+' '+(time*(1-q)).toFixed(1)+'s';
    this.caption(z,name,h||age>3)
-  }else this.caption(z,g.sliced()?'点锅下肉':(g.gear.pan?'快热煎锅':'煎锅')+(g.gear.double?key==='pan'?' ①':' ②':''))
+  }else this.caption(z,g.sliced()&&!g.gear.double?'点锅下肉':(g.gear.pan?'快热煎锅':'煎锅')+(g.gear.double?key==='pan'?' ①':' ②':''))
  },
  rack(){
   const {g,t}=this,w=430/g.slots.length;
   this.rect(1000,405,430,92,23,this.v(405,92,'#834426','#bc783f'),'#ffe2a7',3);
   g.slots.forEach((f,i)=>{
    const x=P.rack[i],pending=g.jobs.find(j=>j.source===i&&j.food),on=g.selected===i||f&&g.single()===i;
+   const reserved=[g.job,g.job?.second].some(j=>j?.food&&j.source===i);
    const hot=this.hit('slot'+i,x-w/2,405,w,92,()=>g.select(i));
    this.oval(x,452,Math.min(w*.44,61),36,on?'#ffdc7e':g.gear.plate?'#a5d5c5':'#e4b274',on||hot?'#fffad3':'#955123',3);
    if(f&&this.drag?.food!==f){
@@ -103,7 +104,9 @@ Object.assign(HK.View.prototype,{
     this.fit(f.kind,x,448-10*Math.sin(u*Math.PI),Math.min(w-4,98),79);
     if(f.perfect)this.star(x+31,424,11,true)
    }else if(pending)this.fit(pending.food.kind,x,449,w*.65,70);
-   else this.paw(x,451,17,'#925832a3')
+   else if(reserved)this.text('在途',x,452,20,'#694324',800,w-8);
+   else this.paw(x,451,17,'#925832a3');
+   if(this.guide==='slot'+i)this.oval(x,452,Math.min(w*.45,64),39,null,'#fff5a9',5)
   });
   if(g.plating?.food.perfect&&t-g.plating.at<.8)this.alpha(1-(t-g.plating.at)/.8,()=>this.text('完美出锅！',901,438-40*(t-g.plating.at),24,'#fff6cc',900,159,'#86401e'));
   if(g.canUnlocked()){
@@ -112,6 +115,7 @@ Object.assign(HK.View.prototype,{
    if(g.urgentGuest())this.text('!',1245,514,27,'#be2817',900,25,'#fff6ba');
    if(g.bonus&&t-g.bonus.at<1.4)this.text(g.bonus.full?'已满':'罐头 +1',1255,502,22,'#fff4bc',900,120,'#60301a')
   }
+  if(this.guide==='trash')this.oval(1377,538,45,37,'#ffdf7466','#fff5a9',4);
   this.hit('trash',1321,499,114,78,()=>g.discard());
   this.at(1377,539,this.hover==='trash'?-.1:0,()=>{
    this.rect(-26,-21,52,51,10,this.v(-21,51,'#fff5ce','#cba472'),'#74462e',3);

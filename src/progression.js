@@ -85,7 +85,9 @@ Object.assign(HK.View.prototype,{
   const {g,t}=this;
   if(g.trial)return;
   this.panel(18,218,179,113,true,21);
-  this.text('损耗 '+g.waste+' · 小费 '+g.tips,107,241,20,'#fff4cc',800,162);
+  const tier=g.level.goals.filter(goal=>g.earned>=goal).length;
+  const goal=tier===3?'三星已达成':(tier?['','二星','三星'][tier]:'过关')+'还差 '+(g.level.goals[tier]-g.earned)+' 币';
+  this.text(goal,107,241,20,'#fff4cc',800,162);
   for(let k=0;k<3;k++){
    this.star(56+k*51,275,16,g.earned>=g.level.goals[k]);
    this.text(g.level.goals[k],56+k*51,308,22,'#fff9cf');
@@ -93,3 +95,29 @@ Object.assign(HK.View.prototype,{
   if(g.lossText&&t-g.lossText.at<1.45)this.text('丢弃 −'+g.lossText.cost+' 币',1324,306,28,'#ad2915',800,210,'#fff6dd');
  }
 });
+
+// 只推荐已开放且缺少的设备。开局、结算与商城使用同一条建议，不改通关条件。
+HK.recommendGear=(w,index)=>{
+ const level=HK.config.levels[index],keys=[];
+ if(!level)return null;
+ if(level.duration)keys.push('double','waiter','auto','pan','autoPlate','skilled','senior');
+ if(index>=8)keys.push('double');
+ if(index>=4)keys.push('waiter');
+ if(index>=12)keys.push('autoPlate');
+ if(level.menu.includes('soup')){
+  keys.push('mixer');
+  if(level.queue.reduce((sum,[,order])=>sum+order.filter(k=>k==='soup').length,0)>2)keys.push('stockpot');
+ }
+ if(level.menu.some(k=>HK.config.recipes[k].page===1))keys.push('prep');
+ if(level.seats>=4)keys.push('skilled');
+ keys.push('knife','pan','auto','nonstick');
+ for(const k of keys){
+  let item=HK.items.find(a=>a[0]===k);
+  if(w.gear[k]||!w.best[item[2]-1])continue;
+  if(item[5]&&!w.gear[item[5]])item=HK.items.find(a=>a[0]===item[5]);
+  if(!w.best[item[2]-1])continue;
+  const [key,name,,price]=item;
+  return {key,name,price,missing:Math.max(0,price-w.coins),i:HK.items.indexOf(item)}
+ }
+ return null;
+};

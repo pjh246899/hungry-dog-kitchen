@@ -35,10 +35,11 @@ Object.assign(HK.View.prototype,{
     }else if(!(g.pending(d).some(j=>t-j.start>j.duration-.12))){
      this.shadow(bx,by,42,10);this.img('bowl',bx,by,61,.5,1);
     }
-    if(d.spare){const sx=P.spare(i)[0];this.img(d.spare.kind,sx,318,54,.5,1);this.text('备',sx,262,20,'#fff',800,33,'#583210')}
+
    }
    people.push({y:p.y,paint:()=>{
     this.dogLayer(p);
+    if(d.spare){const sx=P.spare(i)[0];this.img(d.spare.kind,sx,318,54,.5,1);this.text('备',sx,262,20,'#fff',800,33,'#583210')}
     if(d.eating){
      const [bx,by]=P.bowl(i);c.save();c.beginPath();c.rect(bx-42,by-26,84,27);c.clip();
      this.img(d.eating.food.kind,bx,by,72,.5,1);c.restore();
@@ -80,11 +81,11 @@ Object.assign(HK.View.prototype,{
    const no=k==='green',name=g.cfg.recipes[k].name,fee=g.trial||small?'':' · '+g.cfg.prices[k]+'币';
    if(i)this.line([[px-iw/2,y+46],[px-iw/2,y+95]],'#e6c99e',2);
    this.alpha(count?1:.56,()=>{
-    this.fit(k,px-(n===1?iw*.28:0),y+57,Math.min(58,iw*.58),39);
-    this.text((small?(no?'去胡萝卜':name.length>4?name.slice(0,3):name):(no?'无胡萝卜沙拉':name))+fee,n===1?px+Math.min(20,iw*.2):px,y+(n===1?69:89),small?15:n===1?26:22,g.cfg.recipes[k].color,900,n===1?w*.44:iw-4);
+    this.fit(k,px-(n===1?iw*.35:0),y+57,Math.min(58,iw*.58),39);
+    this.text((small?(no?'去胡萝卜':name.length>4?name.slice(0,3):name):(no?'无胡萝卜沙拉':name))+fee,px,y+(n===1?69:89),small?17:n===1?24:22,g.cfg.recipes[k].color,900,n===1?w*.53:iw-4);
    });
-   const dx=n===1?left+w*.78:px+iw*.26,dy=y+(n===1?68:57);
-   if(count)this.text('×'+count,dx,dy,small?18:22,'#5c301b',900,43);
+   const dx=n===1?left+w*.91:px+iw*.26,dy=y+(n===1?68:57);
+   if(count)this.text('×'+count,dx,dy,small?18:22,'#5c301b',900,n===1?Math.min(43,w*.17):43);
    else{this.oval(dx,dy,13,13,'#267653');this.line([[dx-7,dy-1],[dx-2,dy+5],[dx+7,dy-6]],'#fff',3)}
   }
   if(ref){

@@ -51,7 +51,7 @@ Object.assign(HK.Game.prototype,{
    for(let i=0;i<(a.left??this.capacity());i++)work.push({kind:'soup'});
   if(this.patty||this.layers.length||this.processing('patty'))work.push({kind:'burger'});
   if(this.produce?.fruit)work.push(this.produce);
-  if(this.mix.length||this.processing('cubes')||this.produce&&!this.produce.fruit)work.push({kind:this.nextGarden()});
+  if(this.mix.length||this.processing('cubes'))work.push({kind:this.nextGarden()});
   return work;
  },
  plate(f,origin,prefer){
@@ -69,12 +69,17 @@ Object.assign(HK.Game.prototype,{
   const item=this.cfg.produce[kind];
   if(!this.active||!item||!this.uses(kind))return false;
   this.storeCuts();
-  if(this.mix.includes(kind))return this.notice('碗里已有'+item.name);
+  if(this.mix.includes(kind)){
+   // 同一份配料再次点选可退回原盒，不移动已出餐的成品。
+   this.mix.splice(this.mix.indexOf(kind),1);this.bins[kind]++;
+   this.say(item.name+'已放回备料盒',.8);this.emit('ceramic');return true;
+  }
   if(this.bins[kind]){
    // 先装盘成功再扣份数。同一盒库存分出来的碗各有独立收款编号。
    if(item.fruit){
     if(!this.plate({kind,id:++this.serial},910))return false;
-   }else{this.mix.push(kind);this.mixAt=this.t;this.emit('ceramic');this.msg=null}
+   }else{this.mix.push(kind);this.mixAt=this.t;this.emit('ceramic');this.msg=null;
+    if(kind==='carrot'&&this.unlockedFood('green'))this.say('再点胡萝卜可退回',.85)}
    this.bins[kind]--;return true;
   }
   if(kind==='cubes'){

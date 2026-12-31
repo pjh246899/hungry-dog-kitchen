@@ -45,7 +45,7 @@ Object.assign(HK.View.prototype,{
   const size=Math.min(155,w-24);
   this.fit(k,x,(a+b)/2,size,Math.min(h-47,119));
   this.rect(x-20,b-5,40,7,3,'#f8ca73','#945222',2);
-  this.caption(z,done?'✓ '+label:label+(count?' ×'+count:''));
+  this.caption(z,(done?'✓ ':'')+label+(count?' ×'+count:''));
  },
  boardZone(fruit,l,r){
   const {g,t,c}=this,f=fruit?g.produce:g.board,done=fruit?f?.cuts===2:g.sliced();
@@ -92,7 +92,7 @@ Object.assign(HK.View.prototype,{
   this.cabinet(p.bowlEnd,995,401,576);
   items.forEach((k,i)=>{
    const a=g.cfg.produce[k],l=p.bowlEnd+i*w,n=g.bins[k];
-   this.drawer(k,n?a.chopped:k==='cubes'?'cubes':a.raw,k==='cubes'&&!n?g.processing(k)?'切煎中':'煎肉粒':a.name,l,l+w,405,575,1,()=>g.pickProduce(k),n,g.mix.includes(k))
+   this.drawer(k,n||g.mix.includes(k)?a.chopped:k==='cubes'?'cubes':a.raw,g.mix.includes(k)?a.name:k==='cubes'&&!n?g.processing(k)?'切煎中':'煎肉粒':a.name,l,l+w,405,575,1,()=>g.pickProduce(k),n,g.mix.includes(k))
   });
   const z=this.zone('mix',877,995,405,575,1,()=>g.finishMix(),g.mixReady());
   this.fit('bowl',z.x,z.y+5,109,93);

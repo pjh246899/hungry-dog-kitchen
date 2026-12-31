@@ -44,15 +44,22 @@ Object.assign(HK.View.prototype,{
    this.rect(x,552,255,99,18,'#f6e9d0');stamp(sx,620,80,81,x+10,562,79);
    this.text(title,x+162,582,25);this.text(value,x+161,621,37,ink,900,139)
   }
+  const rec=HK.recommendGear(g.wallet,win&&!final?g.index+1:g.index);
+  if(!paused&&!win&&!g.trial){
+   const hint=g.waste>=g.level.goals[0]-g.earned?'少浪费 '+g.waste+' 币就能过关，先收熟肉':
+    rec&&g.index>=8?'推荐 '+rec.name+(rec.missing?' · 还差 '+rec.missing+' 币，可重玩赚取':' · '+rec.price+' 币可购买'):
+    g.lost?'有 '+g.lost+' 桌超时，先给耐心最低的客人送餐':'每份开吃就收款，连送只加小费';
+   this.text(hint,720,522,22,'#22634d',800,725)
+  }
   const reset=()=>{this.clock.clear();this.receipt=false};
-  const home=()=>{reset();g.home()},shop=()=>{home();g.shop=true};
+  const home=()=>{reset();g.home()},shop=()=>{home();this.openShopFor(rec)};
   this.button('home',453,710,225,69,'回餐厅',home,'white',30);
   this.button('restart',720,710,235,69,'重新开始',()=>{reset();g.start(g.index,g.trial)},'gold',30);
   if(paused)this.button('resume',987,710,247,69,'继续营业 →',()=>g.pause(false),'sage',30);
   else if(win&&!final&&!g.trial)this.button('forward',987,710,247,69,'下一关 →',()=>{reset();g.start(g.index+1)},'sage',30);
   else if(!g.trial)this.button('store',987,710,247,69,'设备商城',shop,'sage',30);
   else this.button('trialEnd',987,710,247,69,'结束试做',home,'sage',28);
-  if(win&&!final&&!g.trial)this.button('store',1293,86,201,62,'设备商城',shop,'sage',26);
+  if(win&&!final&&!g.trial)this.button('store',1293,86,234,62,rec&&g.index>=7?'推荐 · '+rec.name:'设备商城',shop,'sage',24);
   if(win&&!g.trial){
    this.hit('receipt',531,359,378,184,()=>this.receipt=true);
    if(this.receipt){

@@ -29,17 +29,18 @@ class Route{
   return {x,y,s,dx:b[0]-a[0],dy:b[1]-a[1]};
  }
 }
-// 1–3 席保持原有布局；4–6 席按实际宽度重新铺开，避免订单卡和犬只重叠。
+// 为两侧状态栏保留空间，三桌时也要避开右侧钱包和提示。
 P.forSeats=n=>{
  n=Math.max(1,Math.min(6,n));
- const layouts={1:[384],2:[384,762],3:[384,762,1128],4:[325,575,825,1075],5:[300,500,700,900,1100],6:[284,452,620,788,956,1124]};
- P.seats=layouts[n];P.facing=n<=3?[1,1,-1].slice(0,n):Array(n).fill(1).map((v,i)=>i===n-1?-1:1);
+ const layouts={1:[384],2:[384,762],3:[368,701,1034],4:[325,575,825,1075],5:[300,500,700,900,1100],6:[284,452,620,788,956,1124]};
+ P.seats=layouts[n];P.facing=n<=3?[1,1,-1].slice(0,n):Array.from({length:n},(_,i)=>i<Math.floor(n/2)?-1:1);
  P.cardWidth=n<=3?330:n===4?250:n===5?200:168;
  P.enter=P.seats.map(x=>new Route(P.door,[243,301],[x-101,342],[x-41,333],[x,296]));
  P.out=P.seats.map(x=>new Route([x,296],[x-84,348],[296,355],[190,269],[143,195]));
  P.exitTimes=P.out.map(path=>.68+path.length/430);
  P.service=P.seats.map((x,i)=>[P.bowl(i)[0]+(i>=2?-1:1)*86,339]);
- P.spare=i=>[P.bowl(i)[0]+P.facing[i]*61,318];
+ // 4–6 桌时两侧朝外，备用餐收在自己的餐垫内，避免末两桌餐碗重叠。
+ P.spare=i=>[n>=4?P.seats[i]:P.bowl(i)[0]+P.facing[i]*61,318];
  P.travel=new Map();
  return P;
 };

@@ -10,7 +10,7 @@ Object.assign(HK.Game.prototype,{
   if(use&&this.board?.kind==='beef'&&!this.board.use){
    this.board.use=use;this.emit('prep');return true;
   }
-  if(this.produce||this.board)return this.notice(this.sliced()?'先让砧板上的肉下锅':'先切完砧板上的食材');
+  if(this.produce||this.board)return this.notice(this.sliced()&&this.gear.double?'双灶忙，空锅后自动下肉':this.sliced()?'先让砧板上的肉下锅':'先切完砧板上的食材');
   this.board={kind:k,use,id:++this.serial,cuts:0,placed:this.t};
   // 自动切肉机省去点砧板，双灶有空位就接料。
   if(this.gear.auto)this.board.cutAt=Math.max(this.t,this.board.placed+.1);
@@ -69,10 +69,14 @@ Object.assign(HK.Game.prototype,{
    }
   }
  },
+ // 双灶优先收离烧糊最近的一份，另一锅的焦肉单独处理。
+ readyMeat(){
+  return this.panList().filter(p=>p.ready&&!p.use&&!this.burnt(p)).sort((a,b)=>this.readyFor(b)-this.readyFor(a))[0]
+ },
  setBowl(){
   if(!this.active)return false;
-  if(this.burnt())return this.notice('先处理煎锅，糊掉的肉不能装盘');
-  const p=this.panList().find(p=>p.ready);if(p)return this.take(p);
+  const p=this.readyMeat();if(p)return this.take(p);
+  if(this.burnt())return this.notice('焦肉不能装盘，点焦锅处理');
   if(!this.cleanBowl){this.cleanBowl=true;this.bowlAt=this.t;this.emit('ceramic')}
   this.say(this.panList().length?'空碗就位，煎好后再点这里':'碗已备好，随时可以装盘',.9);return true;
  },
@@ -115,7 +119,11 @@ Object.assign(HK.Game.prototype,{
   if(this.selected>=0){this.charge(this.slots[this.selected]);this.slots[this.selected]=null;this.selected=-1;this.say('已清空选中的一碗',.8);return true}
   const burnt=this.panList().find(p=>this.burnt(p));if(burnt)return this.clearPan(burnt);
   if((this.lastBoard===1||!this.board)&&(this.produce||this.mix.length))return this.undoStation();
-  if(this.board){if(this.board.cuts)this.charge(this.board);this.board=this.lastCut=null;this.say('砧板已清空',.7);return true}
+  if(this.board){
+   // 取消未上锅的肉饼时，已垫好的面包和配菜保留，允许重取。
+   if(this.board.cuts)this.charge(this.board);
+   this.board=this.lastCut=null;this.say('砧板已清空',.7);return true
+  }
   this.say('先选中要丢弃的餐碗',1);return false;
  },
  breakChain(){this.chainEnd=0;this.chain=0},

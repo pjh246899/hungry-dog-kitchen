@@ -1,5 +1,13 @@
 // 货架仅负责选择，右侧唯一的购买入口复用钱包的解锁和扣款校验。
 Object.assign(HK.View.prototype,{
+ openShopFor(rec){
+  this.product=0;this.shopY=0;
+  if(rec){
+   this.product=rec.i;
+   this.shopY=Math.min(Math.floor(rec.i/3)*250,Math.ceil(HK.items.length/3)*250-500)
+  }
+  this.g.shop=true;
+ },
  storefront(){
   const {g,c}=this,w=g.wallet,e=w.gear,items=HK.items,sel=this.product??0;
   const draw=(sx,sy,sw,sh,x,y,width)=>c.drawImage(this.art.shopArt,sx,sy,sw,sh,x,y,width,width*sh/sw);

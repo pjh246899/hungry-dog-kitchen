@@ -5,7 +5,8 @@ Object.assign(HK.Game.prototype,{
   if(this.mix.includes('carrot')||!this.unlockedFood('green'))return 'salad';
   const orders=this.seats.filter(d=>d&&d.phase!=='leave').sort((a,b)=>this.level.safe?a.id-b.id:a.patience-b.patience).flatMap(d=>this.needs(d));
   for(const f of this.slots)if(f&&orders.includes(f.kind))orders.splice(orders.indexOf(f.kind),1);
-  return orders.find(k=>k==='salad'||k==='green')||'green';
+  const future=this.level.queue.slice(this.next).flatMap(([,order])=>order);
+  return orders.concat(future).find(k=>k==='salad'||k==='green')||'green';
  },
  // 食物高亮按实际可收餐数计算，吃饭加备用位时不再显示可送。
  canFeed(d){return d?.phase==='in'&&!d.eating&&!this.pending(d).length&&d.patience<d.max-.001},
@@ -23,10 +24,13 @@ Object.assign(HK.Game.prototype,{
  suggestion(){
   const pick=(page,key,msg)=>({page,key,msg}),here=(key,msg)=>pick(this.focus,key,msg);
   if(this.theft?.phase==='warn')return here('stop','快点红色提示，制止抢食！');
-  if(this.canMode)return here('can','点狗狗或拖罐头，恢复 40% 耐心');
+
   const burnt=this.panList().find(p=>this.burnt(p));
-  if(burnt)return pick(0,burnt===this.pan?'pan':'pan2',this.heat(burnt)==='fire'?'先灭火，再丢弃':this.heat(burnt)==='spray'?'正在灭火':'点煎锅丢弃糊掉的肉');
-  const ready=this.panList().find(p=>p.ready);
+  const danger=this.panList().find(p=>this.heat(p)==='fire');
+  if(danger)return pick(0,danger===burnt?'heat':'heat2','先灭火，再丢弃');
+  if(burnt&&!this.readyMeat())return pick(0,'heat',this.heat(burnt)==='spray'?'正在灭火':'点煎锅丢弃糊掉的肉');
+  if(this.canMode)return here('can','点狗狗或拖罐头，恢复 40% 耐心');
+  const ready=this.readyMeat();
   if(ready&&this.freeSlot()>=0)return pick(0,'bowl',this.readyFor(ready)<=this.r.perfect?'火候正好，点装盘碗！':'已煎好，点装盘碗装盘');
   if(this.slots.some(Boolean)){
    const i=this.selected<0?this.single():this.selected;
@@ -38,17 +42,18 @@ Object.assign(HK.Game.prototype,{
     const j=this.slots.findIndex(food=>this.accepts(d,food));
     if(j>=0&&!this.gear.waiter)return here('slot'+j,'选第 '+(j+1)+' 碗，送给'+d.name);
    }
-   if(!this.slots.includes(null)){
-    // 用当前和后续订单逐份抵扣，避免把稍后有用的备餐标记为多余。
-    const needed=this.seats.filter(d=>d&&d.phase!=='leave').flatMap(d=>this.needs(d));
-    for(const [k,order]of this.level.queue.slice(this.next))needed.push(...order,...(this.cfg.cast[k].likes||[]));
-    const spare=this.slots.findIndex(food=>{
-     const n=needed.indexOf(food.kind);if(n<0)return true;
-     needed.splice(n,1);return false;
-    });
-    if(spare<0)return here('wait','餐架已满，稍等客人空出餐位');
-    if(i===spare)return here('trash','这份暂时没人要，可点右侧丢弃');
-    return here('slot'+spare,'餐架已满，可选第 '+(spare+1)+' 碗丢弃');
+   if(this.freeSlot()<0){
+    // 没有空位时先看在途餐和已入座的客人。只有后续订单能用的菜也可能堵住出餐台。
+    if(this.shipments().some(j=>j.food&&!j.delivered))return here('wait','小火车到站后腾出餐位');
+    const live=this.seats.filter(d=>d&&d.phase!=='leave');
+    const current=live.flatMap(d=>this.needs(d));
+    if(this.slots.some(f=>f&&current.includes(f.kind))||live.some(d=>d.eating)||!diners.length)
+     return here('wait',this.gear.waiter?'小火车正在安排下一趟':'等客人入座或吃完一碗');
+    const future=this.level.queue.slice(this.next).flatMap(([k,order])=>[...order,...(this.cfg.cast[k].likes||[])]);
+    const spare=this.slots.map((f,j)=>({j,cost:this.cost(f),use:future.includes(f.kind)}))
+     .sort((a,b)=>Number(a.use)-Number(b.use)||a.cost-b.cost)[0];
+    if(this.selected===spare.j)return here('trash','点垃圾桶腾位，扣 '+spare.cost+' 币');
+    return here('slot'+spare.j,'餐架满，选第 '+(spare.j+1)+' 碗腾位');
    }
   }
   const f=this.produce;
@@ -59,6 +64,8 @@ Object.assign(HK.Game.prototype,{
   if(this.mixer?.ready&&!this.simmer)return pick(3,'stew','点下层汤锅慢熬');
   if(this.stock?.tears===1)return pick(3,'tear','再撕一次熟鸡胸');
   if(this.stock?.tears===2&&!this.mixer)return pick(3,'puree','点中层搅拌机');
+  if(this.layers.length>0&&this.layers.length<4&&!this.patty&&!this.processing('patty')&&!this.board&&!f)
+   return pick(2,'patty','面包已保留，补煎一份肉饼');
   if(this.patty||this.layers.length||this.processing('patty')){
    const layer=this.cfg.layers[this.layers.length];
    if(!layer)return pick(2,'pack','点汉堡装盘');
@@ -85,9 +92,11 @@ Object.assign(HK.Game.prototype,{
   if(this.board||f)return here('wait',this.sliced()?'等待空锅':'正在切配');
   if(this.panList().length)return here('wait','正在煎制，可以同时备菜');
   if(this.stock||this.mixer||this.simmer&&!this.simmer.ready)return here('wait','汤柜工作中，可以同时备菜');
+  if(this.shipments().some(j=>j.food&&!j.delivered))return here('wait','配送中，开吃后入账');
   if(this.slots.some(f=>f&&this.seats.some(d=>d?.phase==='enter'&&this.needs(d).includes(f.kind))))return here('wait','新客正在入座，稍后送餐');
   if(this.gear.waiter&&this.slots.some(f=>f&&this.seats.some(d=>d?.phase==='in'&&this.needs(d).includes(f.kind))))return here('wait','小火车自动送餐中');
   if(this.slots.some(Boolean))return here('end','暂时没人要这份，可选中丢弃');
+  if(this.seats.some(d=>d?.spare))return here('wait','备用餐开吃后入账');
   if(!this.unlockedFood('chicken'))return here('end','等待下一位客人');
   return here('end','已收款，等狗狗吃完啦');
  }
@@ -96,7 +105,7 @@ Object.assign(HK.View.prototype,{
  nextStep(){const s=this.g.suggestion();return s.key},
  tip(){
   const g=this.g,s=g.suggestion();
-  if(s.key!=='stop'&&s.key!=='bowl'&&g.msg)return g.msg.text;
+  if(!['stop','bowl','heat','heat2','trash'].includes(s.key)&&g.msg)return g.msg.text;
   return s.msg;
  }
 });

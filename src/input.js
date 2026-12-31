@@ -14,7 +14,10 @@ HK.connect=function(canvas,v,redraw){
  };
  canvas.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||tm.opening)return;
-  e.preventDefault();start=point(e);start.shop=g.shop;start.can=start.h?.id==='can'&&g.cans>0;if(start.h?.id.startsWith('slot'))start.food=g.slots[Number(start.h.id.slice(4))];if(start.h?.id!=='listen'&&start.h?.id!=='sound')a.unlock();v.pressed=start.h?.id||'';if(e.isTrusted)canvas.setPointerCapture?.(e.pointerId);
+  e.preventDefault();start=point(e);
+  // 点按期间若客人已换桌，不把上一位的餐交给新入座的客人。
+  if(start.h?.id.startsWith('dog'))start.guest=g.seats[Number(start.h.id.slice(3))];
+  start.shop=g.shop;start.can=start.h?.id==='can'&&g.cans>0;if(start.h?.id.startsWith('slot'))start.food=g.slots[Number(start.h.id.slice(4))];if(start.h?.id!=='listen'&&start.h?.id!=='sound')a.unlock();v.pressed=start.h?.id||'';if(e.isTrusted)canvas.setPointerCapture?.(e.pointerId);
  });
  canvas.addEventListener('pointermove',e=>{
   if(start?.shop&&g.shop&&e.isPrimary){
@@ -35,6 +38,10 @@ HK.connect=function(canvas,v,redraw){
   const {x,y,h}=point(e),before=v.pressed;v.pressed='';v.hover='';
   const from=start;start=null;const drag=v.drag;v.drag=null;
   if(from?.scroll)return;
+  if(from?.guest&&g.seats?.[from.guest.seat]!==from.guest){redraw();return}
+  // 触摸期间原碗可能被小火车取走。不可将其替代品送出或误选。
+  if(from?.food&&g.slots?.[Number(before.slice(4))]!==from.food){redraw();return}
+  if(before?.startsWith('slot')&&!from?.food){redraw();return}
   if(from?.can&&g.active&&drag){
    if(h?.id.startsWith('dog')){
     const prev=g.canMode;g.canMode=true;

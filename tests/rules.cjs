@@ -162,3 +162,51 @@ for(const seat of [0,1]){
  assert.equal(g.slots[j.source],f);assert(!g.paidIds.has(f.id));
 }
 console.log('PASS menu, stock, soup batches, beef routing, cancelled deliveries');
+
+// 高峰期回归。模拟把后续三桌的菜提前做满，不能让所有客人一起空等。
+{
+ const g=equipped([],8);g.advance(7);
+ for(const k of ['salad','chicken','guava'])meal(g,k);
+ g.selected=-1;
+ assert.equal(g.suggestion().key,'slot2');
+ assert.equal(g.waste,0);g.select(2);assert.equal(g.suggestion().key,'trash');
+ g.discard();assert.equal(g.waste,1);assert.equal(g.freeSlot(),2);
+}
+{
+ const g=equipped([],5);
+ g.bins={...g.bins,cubes:1,carrot:1,broccoli:1};
+ for(const k of ['cubes','carrot','broccoli','carrot'])assert(g.pickProduce(k));
+ assert.equal(g.bins.carrot,1);assert.equal(g.waste,0);g.finishMix();
+ assert.equal(g.slots[0].kind,'green');
+}
+{
+ const g=equipped(['double'],8);
+ g.prep('beef');g.cut();g.cut();g.advance(5.6);
+ g.prep('chicken');g.cut();g.cut();g.advance(2.9);
+ assert(g.burnt(g.pan));assert(g.setBowl());assert.equal(g.slots[0].kind,'chicken');
+ assert(g.pan&&g.burnt(g.pan));assert.equal(g.waste,0);
+}
+{
+ const g=equipped([],6);
+ g.startPatty();g.layer('bun');g.discard();
+ assert.equal(g.suggestion().key,'patty');assert(g.startPatty());
+ assert.deepEqual(g.layers,['bun']);
+}
+{
+ const g=equipped([],13);
+ const r=HK.recommendGear(g.wallet,13);
+ assert.equal(r.key,'double');g.wallet.gear.double=true;
+ assert.equal(HK.recommendGear(g.wallet,13).key,'waiter');
+ for(const n of [4,5,6]){
+  P.forSeats(n);
+  const bowls=P.seats.flatMap((_,i)=>[P.bowl(i)[0],P.spare(i)[0]]).sort((a,b)=>a-b);
+  assert(bowls.slice(1).every((x,i)=>x-bowls[i]>=64),'主餐与备用位互不重叠');
+ }
+}
+console.log('PASS full rack, reversible salad, independent pans, burger recovery, equipment and seats');
+
+// 各档订单卡均落在左侧净收与右侧钱包之间。
+for(let n=1;n<=6;n++){
+ P.forSeats(n);
+ assert(P.seats.every(x=>x-P.cardWidth/2>=200&&x+P.cardWidth/2<=1216));
+}

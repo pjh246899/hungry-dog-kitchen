@@ -148,6 +148,16 @@ async function acceptance(v,canvas,dispatch,report){
  tap('stew','grilled','cap','pack','bowl');frame(3.4);tap('ladle');
  check(g.simmer.left===1&&g.bins.kiwi===1,'批量切配和多份汤');
  check(g.slots.map(f=>f?.kind).join()==='kiwi,burger,beef,soup','四菜同屏出餐');
+ // 烤肉节缺少双灶时，推荐直达详情，不自动扣款。
+ g.home();clock.clear();g.wallet.gear={};g.index=13;frame();
+ const balance=g.wallet.coins;
+ tap('recommended');check(g.shop&&v.hits.some(h=>h.id==='buy8')&&balance===g.wallet.coins,'双灶推荐不扣款');
+ tap('back');
+ // 手指按住时原碗已经发车，松开不可误选刚到的下一碗。
+ g.start(8);frame(7);g.plate({kind:'beef',id:++g.serial},1110);frame();
+ const pos=point('slot0');dispatch('pointerdown',pos);
+ g.slots[0]={kind:'salad',id:++g.serial};dispatch('pointerup',pos);frame();
+ check(g.selected===-1&&g.slots[0]?.kind==='salad','异步换碗防误触');
  report('PASS 交错操作四种菜品、双灶选锅和同屏命中');
  report('PASS 15 map nodes, lock, back, replay, opening, best stars, bonus and final level');
  report('PASS drag and tap cans, salad separation, shop scroll');
