@@ -103,8 +103,11 @@ Object.assign(HK.View.prototype,{
   }else{
    this.paw(765,642,43,'#96532675');this.text('切配板',763,724,26,'#854622');
   }
-  const strike=Math.sin(sat(age/.19)*Math.PI);
-  this.at(f&&f.cuts!==2?759+f.cuts*47:903,698+strike*42,-.18+.16*strike,()=>this.img('knife',-53,-117,162,0,0));
+  if(f){
+   const strike=Math.sin(sat(age/.19)*Math.PI),rest=f.cuts===2?ramp(age,.12,.26):0;
+   const move=f.cuts===2&&!g.gear.prep?1:f.cuts===1?ramp(age,.09,.2):0;
+   this.chefHands(731-18*rest,750+move*56+rest*54,645+rest*24+205*(1-ramp(t-f.placed,0,.14)),strike,.435);
+  }
   const ready=g.mixReady(),extra=ready&&f?.cuts===2;
   const bowl=this.zone('mix',1206,666,421,269,()=>ready?g.finishMix():g.addProduce());
   const fruit=f?.fruit&&!ready,stack=fruit?[]:g.mix;

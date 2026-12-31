@@ -149,9 +149,12 @@ Object.assign(HK.View.prototype,{
   // 两次刀刃接触的峰值与逻辑时钟、声音完全共用同一组时间点。
   const elapsed=b?.cutAt==null?(last<.18?last+g.r.bladeTimes[g.lastCut.n-1]:-1):t-b.cutAt,[a,b2]=g.r.bladeTimes;
   const hit=Math.max(0,1-Math.min(Math.abs(elapsed-a),Math.abs(elapsed-b2))/.12);
-  const pos=!b?562:mix(mix(x-51,x+57,ramp(elapsed,a+.04,b2-.075)),562,ramp(elapsed,b2+.04,g.r.cutTime+.05));
-  const top=515+hit*53+Math.sin(t*2.85)*3;
-  this.at(pos+42,top+183,-.12+.12*hit,()=>this.img('knife',-84,-191,229,0,0));
+  if(b){
+   // 手切用已完成刀数定位，自动刀沿用原来的两个击打时刻。
+   const move=b.cutAt!=null?ramp(elapsed,a+.04,b2-.075):b.cuts===1?ramp(last,.035,.18):b.cuts===2?1:0;
+   const rest=sliced?ramp(last,.065,.23):0;
+   this.chefHands(346-42*rest,mix(x-51,x+57,move)+65*rest,y-9+rest*32+260*(1-ramp(t-b.placed,0,.14)),hit,.57);
+  }
   c.restore();this.meatTransform=false;
  }
 });

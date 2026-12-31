@@ -2,7 +2,7 @@
 Object.assign(HK.View.prototype,{
  hud(){
   const {g,t}=this,alert=g.theft?.phase==='warn';
-  this.panel(17,14,183,61,true,27);this.paw(49,45,17,'#ffe186');
+  this.panel(17,14,183,61,true,27);this.chefBadge(49,45,25);
   this.text(g.trial?'试做':'第 '+(g.index+1)+' 关',124,45,25,'#fffbe4',900);
   this.panel(18,91,179,50,false,25);this.text(g.trial?'完成 '+g.done+'/'+g.level.goal:'净收 '+g.earned+' / '+(g.level.goals.find(x=>x>g.earned)||g.level.goals[2]),105,118,24,'#573924',800,165);
   // 餐厅评分独立于三星目标，扣分后在原位强调，避免挡住后方的顾客。
