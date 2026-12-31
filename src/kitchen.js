@@ -27,7 +27,7 @@ Object.assign(HK.View.prototype,{
   }
  },
  kitchen(wait){
-  const {g,c,t}=this,p=g.pan,b=g.board,ready=p?.ready,sliced=g.sliced();
+  const {g,c,t}=this,b=g.board,ready=g.panList().some(p=>p.ready),sliced=g.sliced();
   const command=this.nextStep();
   this.backdrop('counter',()=>{
    this.rect(0,345,W,465,0,'#825023');
@@ -40,10 +40,12 @@ Object.assign(HK.View.prototype,{
    this.rect(517,352,416,92,34,'#98552d','#ffdda1',3);
  
   },'surface');
-  for(let i=0;i<3;i++){
+  for(let i=0;i<g.slots.length;i++){
    const x=P.rack[i],f=g.slots[i],selected=i===g.selected,held=wait.held&&wait.source===i;
    const queued=g.jobs.filter(j=>j.source===i&&j.food);
-   const hover=this.hit('slot'+i,x-63,347,126,100,()=>g.select(i));
+   const width=396/g.slots.length,scale=Math.min(1,width/121);
+   c.save();c.translate(x,399);c.scale(scale,scale);c.translate(-x,-399);
+   const hover=this.hit('slot'+i,x-width/2,347,width,100,()=>g.select(i));
    this.oval(x,399,57,39,selected?'#ffda58':'#c7864b',selected||f&&hover?'#fffbc2':'#e8ae64',4);
    if(!f&&!held&&!queued.length)this.paw(x,399,21,'#99572c');
    if(f){
@@ -54,6 +56,7 @@ Object.assign(HK.View.prototype,{
    }
    if(held)this.img(wait.held,x,437,78,.5,1);
    queued.forEach((j,n)=>this.img(j.food.kind,x+(held||f?34:0)-n*30,432,held||f?53:76,.5,1));
+   c.restore();
   }
   this.controls();
   this.drawCounter();
@@ -64,21 +67,17 @@ Object.assign(HK.View.prototype,{
   }
  },
  meat(){
-  const {g,c,t}=this,p=g.pan,b=g.board,ready=p?.ready,sliced=g.sliced(),command=this.nextStep();
+  const {g,c,t}=this,b=g.board,ready=g.panList().some(p=>p.ready),sliced=g.sliced(),command=this.nextStep();
   this.meatTransform=true;c.save();c.translate(144,161);c.scale(.8,.8);
    this.shade(()=>this.img('block',431,623,430),10,10);
-   this.shade(()=>this.img('range',836,628,287),9,9);
-  // 左侧砧板旁放置两种食材，按需要依次开放。
-  for(let [i,k]of ['beef','chicken'].entries()){
-   const y=527+171*i,on=g.unlockedFood(k);
-   const hover=this.hit('raw'+k,4,y-72,199,163,()=>g.prep(k));
+  // 未解锁食材不占位、不显示，也不留下可点热区。
+  for(let [i,k]of ['beef','chicken'].filter(k=>g.unlockedFood(k)).entries()){
+   const y=527+171*i,hover=this.hit('raw'+k,4,y-72,199,163,()=>g.prep(k));
    const guide=command==='raw'+k;
-   this.alpha(on?1:.56,()=>{
-    if(guide||hover&&on)this.halo(11,y-68,184,151);
-    this.shadow(107,y+37,98,30,.64);
-    this.img(k==='beef'?'steak':'fillet',102,y-6,138);
-   });
-   this.tag(104,y+62,on?122:181,on?g.cfg.recipes[k].name:'第 2 关开放',guide,on?24:20);
+   if(guide||hover)this.halo(11,y-68,184,151);
+   this.shadow(107,y+37,98,30,.64);
+   this.img(k==='beef'?'steak':'fillet',102,y-6,138);
+   this.tag(104,y+62,122,g.cfg.recipes[k].name,guide,24);
   }
   // 近景案板。切每一刀都保留此前的切口。
   const x=431,y=609;
@@ -105,35 +104,38 @@ Object.assign(HK.View.prototype,{
     }
    }
    // 手部与刀柄下方留白，计数固定在砧板上沿。
-   this.tag(x-35,494,252,sliced?g.pan?'切好 · 待下锅':'切好 · 点锅':(b.cutAt==null?g.gear.knife?'点一下切三段':b.cuts?'再切一刀':'点两次切三段':'自动切肉中'),!sliced);
+   this.tag(x-35,494,252,sliced?g.freePan()?'切好 · 点锅':'切好 · 待下锅':(b.cutAt==null?g.gear.knife?'点一下切三段':b.cuts?'再切一刀':'点两次切三段':'自动切肉中'),!sliced);
   }else{
    this.paw(x-36,605,46,'#a2623255');
    this.text('砧板',x-36,692,28,'#83491f');
   }
-  // 嵌入式单灶。锅占满视野，焦香期用绿色倒计时与短音共同提示。
-  const px=829,py=584;
-  const panHot=this.hit('pan',662,451,333,353,()=>ready?g.take():g.cook());
-  if(panHot||command==='pan'||ready)this.halo(669,452,320,347);
-
-  if(p){
-   const duration=g.cfg.recipes[p.kind].time,elapsed=t-p.start,q=sat(elapsed/duration),u=ramp(elapsed,0,.23);
-   const perfect=ready&&g.readyFor()<=g.r.perfect;
-   this.oval(px,py,112,112,'#6d3c141f',ready?perfect?'#88f798':'#ffc84a':'#ed7c28',5);
-   const mx=mix(431,px,u),my=mix(y,py,u)-74*Math.sin(u*Math.PI);
-   this.strips(p.kind,2,mx,my,mix(296,169,u),ramp(q,.17,.96),true);
-   for(let i=0;i<19;i++){
-    const a=TAU*i/19,s=(t*1.6+i*.71)%1;
-    this.alpha(1-s,()=>this.oval(px+(85+s*23)*Math.cos(a),py+(54+s*34)*Math.sin(a)-12*s,2.7,2.1,'#f8d273'));
-   }
-   for(let i=0;i<4;i++){
-    const s=(t*1.15+i*.23)%1;
-    this.alpha((1-s)*.85,()=>{
-     const a=px-54+i*37+Math.sin(s*7)*7,z=py-29-s*66;c.beginPath();c.moveTo(a,z);c.bezierCurveTo(a-16,z-10,a+17,z-21,a,z-39);this.fill(null,'#fff7da',5)
-    });
-   }
-   this.bar(734,687,189,15,ready?1-g.readyFor()/(g.index>=2&&!g.trial?5:g.r.perfect):q,ready?g.readyFor()>=3?'#eb5429':'#6cef94':'#ffbc39');
-   this.tag(828,747,253,ready?g.panLabel():g.cfg.recipes[p.kind].name+'  '+(duration-elapsed).toFixed(1)+' 秒',true);
-  }else this.tag(827,747,177,sliced?'下锅':'煎锅',sliced);
+  // 单灶保持原位置；购买双灶后复用同一锅具美术，左右各有一份独立状态。
+  for(const [n,key]of ['pan','pan2'].entries()){
+   if(n&&!g.gear.double)continue;
+   const p=g[key],px=g.gear.double?[720,940][n]:829,py=584,panReady=!!p?.ready;
+   this.shade(()=>this.img('range',px+7,628,g.gear.double?220:287),9,9);
+   const panHot=this.hit(key,px-150,451,300,353,()=>panReady?g.take(p):g.cook());
+   if(panHot||command===key||panReady)this.halo(px-140,452,280,347);
+   if(p){
+    const duration=g.cfg.recipes[p.kind].time,elapsed=t-p.start,q=sat(elapsed/duration),u=ramp(elapsed,0,.23),age=g.readyFor(p);
+    const perfect=panReady&&age<=g.r.perfect;
+    this.oval(px,py,112,112,'#6d3c141f',panReady?perfect?'#88f798':'#ffc84a':'#ed7c28',5);
+    const mx=mix(431,px,u),my=mix(609,py,u)-74*Math.sin(u*Math.PI);
+    this.strips(p.kind,2,mx,my,mix(296,g.gear.double?132:169,u),ramp(q,.17,.96),true);
+    for(let i=0;i<19;i++){
+     const a=TAU*i/19,s=(t*1.6+i*.71)%1;
+     this.alpha(1-s,()=>this.oval(px+(85+s*23)*Math.cos(a),py+(54+s*34)*Math.sin(a)-12*s,2.7,2.1,'#f8d273'));
+    }
+    for(let i=0;i<4;i++){
+     const s=(t*1.15+i*.23)%1;
+     this.alpha((1-s)*.85,()=>{
+      const a=px-54+i*37+Math.sin(s*7)*7,z=py-29-s*66;c.beginPath();c.moveTo(a,z);c.bezierCurveTo(a-16,z-10,a+17,z-21,a,z-39);this.fill(null,'#fff7da',5)
+     });
+    }
+    this.bar(px-95,687,189,15,panReady?1-age/(g.index>=2&&!g.trial?g.burnAfter():g.r.perfect):q,panReady?age>=3?'#eb5429':'#6cef94':'#ffbc39');
+    this.tag(px,747,g.gear.double?205:253,panReady?g.panLabel(p):g.cfg.recipes[p.kind].name+'  '+(duration-elapsed).toFixed(1)+' 秒',true,20);
+   }else this.tag(px,747,g.gear.double?205:177,sliced?'下锅':'煎锅 '+(g.gear.double?(n+1):''),sliced);
+  }
   // 空碗是独立的装盘操作，提前分碗属于可选准备动作。
   const bowlHover=this.hit('bowl',1003,454,426,344,()=>g.setBowl());
   const bx=1210,by=594,laid=g.cleanBowl;

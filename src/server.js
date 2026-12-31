@@ -10,7 +10,7 @@ class Waiter{
    if(this.task && !this.task.delivered && this.last)this.cancel={...this.last,start:t};
    this.task=null;
    if(this.cancel){
-    const a=this.cancel,u=sat((t-a.start)/g.r.returnTime),r=route([a.x,a.y],P.home),q=r.pose(pace(u));
+    const a=this.cancel,u=sat((t-a.start)/g.returnTime()),r=route([a.x,a.y],P.home),q=r.pose(pace(u));
     if(u===1)this.cancel=null;
     return {...rest,...q,dist:q.s,walk:Math.sin(u*Math.PI),direction:Math.sign(q.dx)*(1-ramp(u,.75,1))};
    }
@@ -19,7 +19,7 @@ class Waiter{
   if(this.task!==j){this.task=j;this.meal=j.food?.kind;this.cancel=null;this.spare=!!j.dog.eating&&j.dog.eating.start+j.dog.eat>j.start+j.duration}
   const serve=j.type==='serve',pick=serve?P.pick[j.source]:P.home,to=P.service[j.dog.seat];
   const reach=serve?(this.spare?P.spare:P.bowl)(j.dog.seat):[to[0]+43,to[1]-118];
-  const t0=t-j.start,u=sat(t0/j.duration),r=sat((t0-j.duration)/g.r.returnTime);
+  const t0=t-j.start,u=sat(t0/j.duration),r=sat((t0-j.duration)/g.returnTime());
   const outbound=route(pick,to,-6),inbound=route(to,P.home,9),approach=route(P.home,pick);
   const pre=serve?mix(.2,.37,sat((approach.length-45)/340)):0,contact=pre+.08,move=serve?contact+.024:0;
   const scoop=serve?ramp(u,pre-.105,contact)*(1-ramp(u,contact,move+.14)):0;

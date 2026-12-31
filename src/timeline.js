@@ -1,7 +1,7 @@
 // 展示时钟与订单时钟隔离，门外过场不调用 start。所有营业动画只使用 g.t。
 HK.Timeline=class{
  constructor(g){this.g=g;this.clear()}
- clear(){this.rewardAge=0;this.opening=false;this.age=0;this.time=0;this.pulses=[];this.ripples=[];this.arrived=Array(3).fill(-5);this.ghosts=[];this.bites=new WeakMap();this.lastSeated=[]}
+ clear(){this.rewardAge=0;this.opening=false;this.age=0;this.time=0;this.pulses=[];this.ripples=[];this.arrived=Array(5).fill(-5);this.ghosts=[];this.bites=new WeakMap();this.lastSeated=[]}
  open(i,trial=false){
   if(this.opening||i>this.g.wallet.unlocked||this.g.screen!=='home')return;
   this.g.index=i;this.nextTrial=trial;this.opening=true;this.age=0;
@@ -45,7 +45,7 @@ HK.Timeline=class{
  }
  pose(d){
   const g=this.g,t=g.t,age=t-d.since,i=d.seat,k=d.breed;
-  let x=P.seats[i],y=P.foot,dir=P.facing[i],sc=HK.dogData[k].scale,alpha=1,o={sit:1,bowlX:P.bowl(i)[0]};
+  let x=P.seats[i],y=P.foot,dir=P.facing[i],sc=HK.dogData[k].scale*(P.seats.length>=6?.82:P.seats.length===5?.9:1),alpha=1,o={sit:1,bowlX:P.bowl(i)[0]};
   if(d.phase==='enter'){
    const u=age/(d.entry||g.r.enter),p=pace(u/.87),q=P.enter[i].pose(p);
    x=q.x;y=q.y;dir=u<.87?1:P.facing[i];
@@ -74,7 +74,7 @@ HK.Timeline=class{
    o.sit=alert?1-ramp(t-g.theft.until+g.r.alert,.1,.45):1-eat;
    // 同口味的锅里开始出香时，朝料理台探头，警戒或进食优先。
    const smells=g.hasScent(d)&&!d.eating&&!alert&&mood<2;
-   o.scent=smells?ramp(t-(g.pan||g.patty||g.simmer).start,.32,1.25)*(.75+.25*Math.sin(t*9+d.id)):0;
+   o.scent=smells?ramp(t-(g.panList()[0]||g.patty||g.simmer).start,.32,1.25)*(.75+.25*Math.sin(t*9+d.id)):0;
    o.happy=d.pleased!==undefined?1-ramp(t-d.pleased,.6,1.8):0;
    o.eat=Math.max(eat,Math.sin(Math.PI*sat((t-(d.tinAt??-9))/1.1)));o.sit=Math.min(o.sit,1-o.eat);
   }

@@ -5,8 +5,9 @@ const smooth=v=>{v=sat(v);return v*v*(3-2*v)};
 const ramp=(x,a,b)=>smooth((x-a)/(b-a));
 const project=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u)];
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const P=HK.layout={seats:[384,762,1128],rack:[594,724,854],foot:296,pass:346,door:[153,215],
- home:[566,436],facing:[1,1,-1],counter:346};
+// 前三格保持原出餐架坐标；餐盘和不粘锅新增的两格向左扩展，避开连送与罐头面板。
+const P=HK.layout={rack:[594,724,854,494,414],foot:296,pass:346,door:[153,215],
+ home:[566,436],counter:346,cardWidth:330};
 P.bowl=i=>[P.seats[i]+P.facing[i]*68,318];
 // 弧长采样。沿曲线而非按帧计步，同一条路线在高低刷新率下落点一致。
 class Route{
@@ -28,24 +29,31 @@ class Route{
   return {x,y,s,dx:b[0]-a[0],dy:b[1]-a[1]};
  }
 }
-// 前方通道入位；退场沿靠前的另一条弧线回到门外。
-P.enter=P.seats.map(x=>new Route(P.door,[243,301],[x-101,342],[x-41,333],[x,296]));
-P.out=P.seats.map(x=>new Route([x,296],[x-84,348],[296,355],[190,269],[143,195]));
-// 顾客气走时先抬头、转身，再沿退场路线走完全程，避免结算切断镜头。
-P.exitTimes=P.out.map(path=>.68+path.length/430);
-P.service=P.seats.map((x,i)=>[P.bowl(i)[0]+(i===2?-1:1)*86,339]);
+// 1–3 席保持原有布局；4–6 席按实际宽度重新铺开，避免订单卡和犬只重叠。
+P.forSeats=n=>{
+ n=Math.max(1,Math.min(6,n));
+ const layouts={1:[384],2:[384,762],3:[384,762,1128],4:[325,575,825,1075],5:[300,500,700,900,1100],6:[284,452,620,788,956,1124]};
+ P.seats=layouts[n];P.facing=n<=3?[1,1,-1].slice(0,n):Array(n).fill(1).map((v,i)=>i===n-1?-1:1);
+ P.cardWidth=n<=3?330:n===4?250:n===5?200:168;
+ P.enter=P.seats.map(x=>new Route(P.door,[243,301],[x-101,342],[x-41,333],[x,296]));
+ P.out=P.seats.map(x=>new Route([x,296],[x-84,348],[296,355],[190,269],[143,195]));
+ P.exitTimes=P.out.map(path=>.68+path.length/430);
+ P.service=P.seats.map((x,i)=>[P.bowl(i)[0]+(i>=2?-1:1)*86,339]);
+ P.spare=i=>[P.bowl(i)[0]+P.facing[i]*61,318];
+ P.travel=new Map();
+ return P;
+};
+P.forSeats(3);
 P.pick=P.rack.map(x=>[x-48,435]);
-P.spare=i=>[P.bowl(i)[0]+P.facing[i]*61,318];
-P.travel=new Map();
-function route(a,b,arch=0){
- const id=[...a,...b,arch].join('/');
- if(!P.travel.has(id))P.travel.set(id,new Route(a,[(a[0]+b[0])/2,(a[1]+b[1])/2+arch],b));
- return P.travel.get(id);
-}
 // 头尾减速，中间匀速。
 function pace(t){
  t=sat(t);const b=.13;
  return (t<b?t*t/(2*b):t>1-b?1-b-(1-t)**2/(2*b):t-b/2)/(1-b);
+}
+function route(a,b,arch=0){
+ const id=[...a,...b,arch].join('/');
+ if(!P.travel.has(id))P.travel.set(id,new Route(a,[(a[0]+b[0])/2,(a[1]+b[1])/2+arch],b));
+ return P.travel.get(id);
 }
 // 路径与样条共用足底投影，垂直移动时缩短横向跨距。
 HK.Route=Route;

@@ -4,9 +4,10 @@ Object.assign(HK.View.prototype,{
   const a=this.art[k];this.img(k,x,y,Math.min(w,h*a.width/a.height));
  },
  counterState(i){
-  const g=this.g;
-  if(i===0&&g.readyFor()>=3)return g.panLabel();if(!g.available(i))return i===1?'第 3 关':'试做桌';
-  const timers=i===3?[[g.simmer,'熬汤'],[g.mixer,'搅拌'],[g.stock,'煮鸡']]:i===2?[[g.patty,'肉饼']]:i===0?[[g.pan,'煎肉']]:[];
+  const g=this.g;if(!g.available(i))return '';
+  const ready=g.panList().find(p=>g.readyFor(p)>=3);
+  if(i===0&&ready)return g.panLabel(ready);
+  const timers=i===3?[[g.simmer,'熬汤'],[g.mixer,'搅拌'],[g.stock,'煮鸡']]:i===2?[[g.patty,'肉饼']]:i===0?g.panList().map((p,n)=>[p,'煎肉'+(n?'②':'')]):[];
   for(const [p,name]of timers)if(p?.ready)return name+'好啦';
   for(const [p,name]of timers)if(p)return name+' '+Math.max(0,(p.time||g.cfg.recipes[p.kind].time)+p.start-g.t).toFixed(1)+'s';
   if(i===0&&g.board)return g.sliced()?'待下锅':g.board.cutAt!=null?'切肉中':'点砧板';
@@ -15,36 +16,39 @@ Object.assign(HK.View.prototype,{
   return [g.unlockedFood('chicken')?'牛肉 · 鸡肉':'牛肉',g.unlockedFood('green')?'水果 · 沙拉':'鲜切水果','手叠五层','鸡丝慢熬'][i];
  },
  controls(){
-  const {g,t}=this,guide=g.suggestion();
-  const can=this.hit('can',1150,349,145,93,()=>g.chooseCan()),urgent=g.urgentGuest();
-  this.panel(1158,357,129,77,g.canMode||can,25);
-  // 低耐心预警留在罐头按钮内，不遮住切菜或送餐提示。
-  if(urgent){
-   const critical=g.mood(urgent)===3;
-   this.rect(1157,356,131,80,26,null,critical?'#da3128':'#ffb216',5+2*Math.sin(t*7));
-   if(critical)this.oval(1169,365,12,12,'#d93320','#ffefd6',2);
-   if(critical)this.text('!',1169,365,19,'white');
+  const {g,t}=this,guide=g.suggestion(),canOn=g.canUnlocked();
+  if(canOn){
+   const can=this.hit('can',1150,349,145,93,()=>g.chooseCan()),urgent=g.urgentGuest();
+   this.panel(1158,357,129,77,g.canMode||can,25);
+   if(urgent){
+    const critical=g.mood(urgent)===3;
+    this.rect(1157,356,131,80,26,null,critical?'#da3128':'#ffb216',5+2*Math.sin(t*7));
+    if(critical)this.oval(1169,365,12,12,'#d93320','#ffefd6',2);
+    if(critical)this.text('!',1169,365,19,'white');
+   }
+   this.img('tin',1192,396,59);this.text('×'+g.cans,1251,384,27,g.canMode||can?'#fff7cc':'#34250f');
+   this.text(urgent?'喂'+urgent.name:g.canMode?'选客人':'可拖动',1251,413,20,g.canMode||can?'#fff7cc':urgent?'#b42e12':'#66421e',900,67);
   }
-  this.img('tin',1192,396,59);this.text('×'+g.cans,1251,384,27,g.canMode||can?'#fff7cc':'#34250f');
-  this.text(urgent?'喂'+urgent.name:'罐头',1251,413,20,g.canMode||can?'#fff7cc':urgent?'#b42e12':'#66421e',900,67);
   const rm=this.hit('trash',1297,350,142,91,()=>g.discard());
   const word=g.selected>=0?'丢弃 −'+g.cost(g.slots[g.selected]):g.page===1&&g.produce?(g.produce.cuts?'丢弃 −'+g.cost(g.produce):'免费退料'):g.page===1&&g.mix.length?'丢弃 −3':g.page===0&&g.burnt()?'清锅':g.page===0&&g.board?(g.board.cuts?'丢弃 −'+g.cost(g.board):'免费退料'):'丢弃';
   this.tag(1366,400,127,word,rm||guide.key==='trash',23);
-  if(g.bonus&&t-g.bonus.at<1.85){
+  if(canOn&&g.bonus&&t-g.bonus.at<1.85){
    const d=t-g.bonus.at;
    this.alpha((1.85-d)*3,()=>{this.img('tin',1251,299-d*39,65);this.text(g.bonus.full?'罐头已满':'罐头 +1',1346,305-d*39,27,'#fff8c7',900,123,'#694119')});
   }
   this.rect(0,447,1440,75,0,'#804423');
-  for(let i=0;i<4;i++){
-   const x=360*i+7,active=g.page===i,enabled=g.available(i),hint=guide.page===i&&!active;
+  // 未开放工位不再占位；已开放工位按数量均分整条导航。
+  const pages=[0,1,2,3].filter(p=>g.available(p)),w=1440/pages.length;
+  pages.forEach((i,n)=>{
+   const x=w*n,active=g.page===i,hint=guide.page===i&&!active;
    const state=this.counterState(i),hot=state.endsWith('好啦');
-   this.hit('nav'+i,x-5,447,357,74,()=>enabled?g.go(i):g.notice(i>1?'在封面点「新品试做」体验':state+'解锁'+g.cfg.counters[i]));
-   this.rect(x,452,346,62,19,active?this.v(452,62,'#428765','#155540'):enabled?this.v(452,62,'#fff4cf','#f4ce8b'):'#965b36',hint||hot?'#ffce43':enabled?'#fff1c0':'#c58757',hint?5:2);
-   this.alpha(enabled?1:.55,()=>this.fit(['beef','salad','burger','soup'][i],x+43,481,66,56));
-   this.text(g.cfg.counters[i],x+135,483,28,active?'#fffee0':enabled?'#583317':'#ffefd8',900,109);
-   this.rect(x+200,462,136,41,19,hot?'#ac4220':hint?'#f6ab27':active?'#0e4734':enabled?'#f2c27e':'#824723');
-   this.text(state,x+268,483,22,hot||!enabled||active?'#fffbe1':'#613416',800,124);
-  }
+   this.hit('nav'+i,x+2,447,w-4,74,()=>g.go(i));
+   this.rect(x+3,452,w-6,62,19,active?this.v(452,62,'#428765','#155540'):this.v(452,62,'#fff4cf','#f4ce8b'),hint||hot?'#ffce43':'#fff1c0',hint?5:2);
+   this.fit(['beef','salad','burger','soup'][i],x+43,481,66,56);
+   this.text(g.cfg.counters[i],x+135,483,Math.min(28,w/13),active?'#fffee0':'#583317',900,Math.min(109,w*.31));
+   this.rect(x+w*.56,462,Math.min(136,w*.39),41,19,hot?'#ac4220':hint?'#f6ab27':active?'#0e4734':'#f2c27e');
+   this.text(state,x+w*.74,483,Math.min(22,w/16),hot||active?'#fffbe1':'#613416',800,Math.min(124,w*.35));
+  });
  },
  drawCounter(){
   const {g,c,t}=this;
@@ -74,11 +78,12 @@ Object.assign(HK.View.prototype,{
   this.tag(x,y+h/2-26,w-24,name,on,22);
  },
  garden(){
-  const {g,t,c}=this,f=g.produce,all=Object.entries(g.cfg.produce),fruitOnly=!g.unlockedFood('green');
+  const {g,t,c}=this,f=g.produce,fruitOnly=!g.unlockedFood('green');
+  const all=Object.entries(g.cfg.produce).filter(([key,item])=>g.unlockedFood(item.fruit?key:key==='carrot'?'salad':'green'));
   this.guide=this.nextStep();
   all.forEach(([key,item],i)=>{
-   const x=105+194*(i%3),y=597+139*Math.floor(i/3),locked=fruitOnly&&!item.fruit||!g.trial&&key==='carrot';
-   this.foodTile(key,item.raw,locked?key==='carrot'?'本关不用':'第五关':item.name+(g.mix.includes(key)?' ✓':''),x,y,188,136,()=>g.pickProduce(key),locked);
+   const x=105+194*(i%3),y=597+139*Math.floor(i/3);
+   this.foodTile(key,item.raw,item.name+(g.mix.includes(key)?' ✓':''),x,y,188,136,()=>g.pickProduce(key));
   });
   this.img('block',789,666,349);
   const cut=this.zone('dice',790,666,385,271,()=>g.dice());
@@ -100,8 +105,9 @@ Object.assign(HK.View.prototype,{
   }
   const strike=Math.sin(sat(age/.19)*Math.PI);
   this.at(f&&f.cuts!==2?759+f.cuts*47:903,698+strike*42,-.18+.16*strike,()=>this.img('knife',-53,-117,162,0,0));
-  const bowl=this.zone('mix',1206,666,421,269,()=>g.addProduce());
-  const fruit=f?.fruit,stack=fruit?[]:g.mix;
+  const ready=g.mixReady(),extra=ready&&f?.cuts===2;
+  const bowl=this.zone('mix',1206,666,421,269,()=>ready?g.finishMix():g.addProduce());
+  const fruit=f?.fruit&&!ready,stack=fruit?[]:g.mix;
   this.shadow(1215,716,160,32,.6);this.img('bowl',1210,658,217);
   for(let j=0;j<stack.length;j++){
    const q=j===stack.length-1?ramp(t-g.mixAt,0,.21):1;
@@ -109,7 +115,9 @@ Object.assign(HK.View.prototype,{
   }
   let label=f?(fruit?'装水果':'加入沙拉'):stack.length?'完成沙拉':'装碗';
   if(stack.length&&!f&&!['broccoli','cubes'].every(k=>stack.includes(k)))label='还需添加食材';
-  this.tag(1211,771,281,label,bowl,25);
+  if(extra)this.button('addExtra',1206,755,340,54,f.fruit?'单独装水果':'加入胡萝卜',()=>g.addProduce(),'gold',23);
+  if(ready)this.tag(1211,extra?696:771,310,g.mixKind()==='green'?'出餐 · 无胡萝卜':'出餐 · 全料沙拉',true,24);
+  else this.tag(1211,771,281,label,bowl,25);
   const subtitle=fruit?a.name:stack.length?stack.map(k=>k==='cubes'?'牛肉':g.cfg.produce[k].name).join(' · '):fruitOnly?g.gear.prep?'每份水果点一次':'每份水果切两刀':'水果单装 · 沙拉混搭';
   this.text(subtitle,1210,551,23,'#62371a',800,375,'#fff0ce');
  },

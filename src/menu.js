@@ -18,17 +18,40 @@
  cfg.recipes.green.ingredients=['cubes','broccoli'];
  cfg.recipes.green.long='沙拉 · 不加胡萝卜';
  const simple=['beef','chicken','kiwi','berry','guava'],lunch=[...simple,'salad','green','burger'],all=[...lunch,'soup'];
- // 试算表的前五关数据，第一批入场后按空位补客。
  cfg.prices={beef:10,chicken:8,berry:4,kiwi:4,guava:4,green:10,salad:12,burger:14,soup:16};
- const keys={B:'beef',C:'chicken',F:'berry',K:'kiwi',G:'guava',L:'green'};
- cfg.levels=[["第一次营业", 1, 45, 0, "B B B B", 20, 30, 14, 40], ["两桌轮换", 2, 45, 7, "C B C B", 18, 28, 10, 36], ["鲜切水果", 2, 44, 6, "B F C K G", 18, 24, 10, 30], ["第一次拼单", 2, 42, 6, "BK C B CG B", 30, 42, 9, 54], ["牛肉粒沙拉", 2, 48, 8, "L B L C LF", 30, 42, 9, 52]].map(([name,seats,patience,gap,orders,one,two,comboTime,three],i)=>{
-  const queue=orders.split(' ').map((o,j)=>[['mai','bao','tong','ju','bu'][j],Array.from(o,k=>keys[k]),j===1?gap:0]);
-  return {name,patience,comboTime,queue,goals:[one,two,three],goal:queue.length,seats,menu:i===4?[...simple,'green']:simple.slice(0,i===0?1:i===1?2:5),intro:'净收入  ★ '+one+'    ★★ '+two+'    ★★★ '+three+' 币'};
+ const keys={B:'beef',C:'chicken',F:'berry',K:'kiwi',G:'guava',L:'green',S:'salad',H:'burger',T:'soup'};
+ // 前十五关与接手包试算表一致；前五关原有数值保持不变。
+ const data=[
+  ["第一次营业",1,45,0,"B B B B",20,30,14,40],
+  ["两桌轮换",2,45,7,"C B C B",18,28,10,36],
+  ["鲜切水果",2,44,6,"B F C K G",18,24,10,30],
+  ["第一次拼单",2,42,6,"BK C B CG B",30,42,9,54],
+  ["牛肉粒沙拉",2,48,8,"L B L C LF",30,42,9,52],
+  ["记得看配方",2,45,6,"S L CF S BK LG",42,56,9,74],
+  ["现煎汉堡",2,48,7,"H BF H CH LK",46,60,9,78],
+  ["第三张餐垫",3,32,5,"BKH S LF CC H BG",60,78,8,98],
+  ["双份也算钱",3,25,4,"BB KH BH H S HC BGF",86,108,8,128],
+  ["学熬鸡汤",2,50,8,"T C T BK TH",50,68,9,84],
+  ["边熬边煎",4,45,5,"TK BHT S HT BG CL",84,108,8,134],
+  ["四桌午高峰",4,44,5,"S HT BLG CCT H GF LH",96,124,8,144],
+  ["五桌与续餐",5,46,4,"cB SH FK BTC HC SBG HT",108,140,8,164],
+  ["六桌烤肉节",6,30,0,"BBB BBC BCB BBC BBB BBB",144,160,7.5,174],
+  ["全席晚市",6,51,1.5,"BCF BHT LGH CTS KBB KHT cB GTC LK CT",192,236,6,268]
+ ];
+ const cast=['mai','bao','tong','ju','bu'];
+ const lines=['手切两刀 · 拖碗送餐','两桌轮换 · 鸡肉解锁','鲜切水果 · 留神糊锅','两份拼单 · 每份收款','牛肉粒配西兰花 · 小心火苗','全料沙拉多胡萝卜','煎肉饼时先铺三层配料','第三席加入 · 三件组合餐','两份牛肉并行下锅','煮鸡 · 撕丝 · 搅打 · 慢熬','第四席加入 · 熬汤时做肉','四桌高峰 · 调整工位顺序','第五席加入 · 鸡肉后续牛肉','30 秒烤肉节 · 双灶必不可少','六桌晚市 · 续餐与抢食预警'];
+ cfg.levels=data.map(([name,seats,patience,gap,orders,one,two,comboTime,three],i)=>{
+  const queue=orders.split(' ').map((token,j)=>{
+   const guest=token[0]==='c'?'ke':cast[j%cast.length];
+   // cB 是试算表的大胃王标记：首单鸡肉，吃完后续牛肉。
+   const order=token==='cB'?['chicken']:Array.from(token.replace(/^c/,''),k=>keys[k]);
+   return [guest,order,j===1?gap:0];
+  });
+  const menu=i<5?(i===4?[...simple,'green']:simple.slice(0,i===0?1:i===1?2:5)):i===5?[...simple,'green','salad']:i<9?lunch:all;
+  return {name,patience,comboTime,queue,goals:[one,two,three],goal:queue.length,seats,menu,line:lines[i],duration:i===13?30:0,theft:i===14,intro:'净收入  ★ '+one+'    ★★ '+two+'    ★★★ '+three+' 币'+(i===13?' · 限时 30 秒':'')};
  });
- // 独立的试做桌不会写入正式关卡。三位客人覆盖全部新菜，包含相反的沙拉要求。
  cfg.trial={name:'新品试做',goal:3,seats:3,safe:true,menu:all,comboTime:8,pace:1,intro:'练习保护 · 不会超时，不写入存档',queue:[
   ['tong',['soup','burger'],0],['mai',['salad','berry'],.6],['bao',['green','kiwi','guava'],1.1]]};
- // 关卡数据不合规时在开发阶段直接报错，防止玩家遇到不可能完成的订单。
  HK.checkOrder=(menu,order)=>order.length>0&&order.length<=cfg.rules.maxServings&&new Set(order).size<=cfg.rules.maxKinds&&order.every(k=>cfg.recipes[k]&&menu.includes(k));
  for(const l of [...cfg.levels,cfg.trial])for(const [,order]of l.queue)if(!HK.checkOrder(l.menu,order))throw Error(l.name+' 订单无效');
 })();
