@@ -78,8 +78,8 @@ assert.equal(HK.config.levels[13].duration,30);assert(HK.config.levels[14].theft
 const equipped=(keys,i=14)=>{const w=new HK.Wallet(null);w.unlocked=14;w.best.fill(3);for(const k of keys)w.gear[k]=true;const g=new HK.Game(w);assert(g.start(i));g.advance(1);return g};
 {
  const g=equipped(['knife','auto','double','plate','autoPlate','nonstick']);
- assert.equal(g.slots.length,5);g.prep('beef');assert(g.board.cutAt!=null);g.advance(.7);assert(g.sliced());g.cook();assert(g.pan);
- g.prep('chicken');g.advance(.7);g.cook();assert(g.pan2);g.advance(3.2);
+ assert.equal(g.slots.length,5);g.prep('beef');assert(g.board.cutAt!=null);g.advance(.7);assert(!g.board&&g.pan?.sliced,'切完自动进第一口锅');
+ g.prep('chicken');g.advance(.7);assert(!g.board&&g.pan2?.sliced,'切完自动进第二口锅');g.advance(3.2);
  assert(!g.pan&&!g.pan2);assert(g.slots.filter(Boolean).length>=2,'自动装盘');assert.equal(g.burnAfter(),8);
 }
 {
@@ -110,7 +110,14 @@ for(const extra of [[],['skilled'],['skilled','senior']]){
  const [a,b]=g.seats;b.patience=3;g.canMode=true;
  meal(g,'chicken');meal(g,'beef');g.advance(.05);
  assert.equal(g.job.dog,b);assert.equal(g.job.food.kind,'beef');assert(g.canMode);
- g.advance(g.deliverTime()+g.returnTime());assert.equal(g.job.dog,a);assert.equal(g.job.food.kind,'chicken');
+ if(extra.length){
+  assert.equal(g.job.second.dog,a);assert.equal(g.job.second.food.kind,'chicken');
+  assert.equal(g.freeSlot(),2);assert.equal(g.pending(a).length,1);
+  g.advance(g.deliverTime());assert.equal(g.sales,10);assert(!a.eating);assert(b.eating);
+  g.advance(.6);assert(a.eating);assert.equal(g.events.filter(e=>e.type==='dispatch').length,1)
+ }else{
+  assert(!g.job.second);g.advance(g.deliverTime()+g.returnTime());assert.equal(g.job.dog,a);assert.equal(g.job.food.kind,'chicken');
+ }
  g.advance(3);assert.equal(g.sales,18);assert.equal(g.paidIds.size,2)
 }
 console.log('PASS train ranks across slots and tiers');
@@ -121,3 +128,85 @@ assert.equal(old.unlocked,5);assert.equal(old.coins,33);assert(old.gear.waiter);
 const legacy=new HK.Wallet({getItem:()=>JSON.stringify({coins:28,gear:{senior:true}})});
 assert(legacy.gear.waiter&&legacy.gear.skilled&&legacy.gear.senior);
 assert.equal(legacy.coins,28);
+
+// 每关只显示当关和续餐真正需要的食材。
+for(const level of HK.config.levels){
+ assert.deepEqual(new Set(level.menu),new Set(level.queue.flatMap(([d,a])=>a.concat(HK.config.cast[d].likes||[]))));
+}
+{
+ const g=equipped([],9);
+ g.tear();assert(!g.puree());g.tear();assert(g.puree());g.advance(2);assert(g.stew());g.advance(3.3);
+ assert.equal(g.simmer.left,2);g.ladle();g.ladle();assert(!g.simmer);
+ assert.notEqual(g.slots[0].id,g.slots[1].id);assert.equal(g.slots[0].batch,g.slots[1].batch);
+}
+{
+ const g=equipped(['mixer','stockpot','autoPlate'],9);
+ g.tear();g.advance(3.3);assert.equal(g.simmer.left,3);
+ assert.equal(g.slots.filter(Boolean).length,1);
+ meal(g,'chicken');meal(g,'chicken');assert(!g.ladle());assert.equal(g.simmer.left,3);
+}
+{
+ const g=equipped(['prep','double','autoPlate']);
+ g.pickProduce('kiwi');assert(!g.prep('beef'));g.advance(.65);
+ assert.equal(g.bins.kiwi,3);g.pickProduce('kiwi');g.pickProduce('kiwi');g.pickProduce('kiwi');
+ g.pickProduce('guava');g.advance(.65);assert(!g.pickProduce('guava'));assert.equal(g.bins.guava,3);
+ g.prep('beef');const id=g.board.id;g.startPatty();assert.equal(g.board.id,id);
+ g.cut();g.cut();g.advance(.05);g.pickProduce('cubes');g.cut();g.cut();g.advance(3.3);
+ assert.equal(g.patty.id,id);assert.equal(g.bins.cubes,2);assert(!g.pan&&!g.pan2);
+ assert(g.slots.every(f=>f.kind==='kiwi'));assert.equal(new Set(g.slots.map(f=>f.id)).size,3);
+}
+for(const seat of [0,1]){
+ const g=equipped(['skilled'],1);g.advance(9);meal(g,'chicken');meal(g,'beef');g.advance(.05);
+ const d=g.seats[seat],j=g.pending(d)[0],f=j.food;g.leave(d,false);
+ assert.equal(g.slots[j.source],f);g.advance(2);assert.equal(g.paidIds.size,1);
+ assert.equal(g.slots[j.source],f);assert(!g.paidIds.has(f.id));
+}
+console.log('PASS menu, stock, soup batches, beef routing, cancelled deliveries');
+
+// 高峰期回归。模拟把后续三桌的菜提前做满，不能让所有客人一起空等。
+{
+ const g=equipped([],8);g.advance(7);
+ for(const k of ['salad','chicken','guava'])meal(g,k);
+ g.selected=-1;
+ assert.equal(g.suggestion().key,'slot2');
+ assert.equal(g.waste,0);g.select(2);assert.equal(g.suggestion().key,'trash');
+ g.discard();assert.equal(g.waste,1);assert.equal(g.freeSlot(),2);
+}
+{
+ const g=equipped([],5);
+ g.bins={...g.bins,cubes:1,carrot:1,broccoli:1};
+ for(const k of ['cubes','carrot','broccoli','carrot'])assert(g.pickProduce(k));
+ assert.equal(g.bins.carrot,1);assert.equal(g.waste,0);g.finishMix();
+ assert.equal(g.slots[0].kind,'green');
+}
+{
+ const g=equipped(['double'],8);
+ g.prep('beef');g.cut();g.cut();g.advance(5.6);
+ g.prep('chicken');g.cut();g.cut();g.advance(2.9);
+ assert(g.burnt(g.pan));assert(g.setBowl());assert.equal(g.slots[0].kind,'chicken');
+ assert(g.pan&&g.burnt(g.pan));assert.equal(g.waste,0);
+}
+{
+ const g=equipped([],6);
+ g.startPatty();g.layer('bun');g.discard();
+ assert.equal(g.suggestion().key,'patty');assert(g.startPatty());
+ assert.deepEqual(g.layers,['bun']);
+}
+{
+ const g=equipped([],13);
+ const r=HK.recommendGear(g.wallet,13);
+ assert.equal(r.key,'double');g.wallet.gear.double=true;
+ assert.equal(HK.recommendGear(g.wallet,13).key,'waiter');
+ for(const n of [4,5,6]){
+  P.forSeats(n);
+  const bowls=P.seats.flatMap((_,i)=>[P.bowl(i)[0],P.spare(i)[0]]).sort((a,b)=>a-b);
+  assert(bowls.slice(1).every((x,i)=>x-bowls[i]>=64),'主餐与备用位互不重叠');
+ }
+}
+console.log('PASS full rack, reversible salad, independent pans, burger recovery, equipment and seats');
+
+// 各档订单卡均落在左侧净收与右侧钱包之间。
+for(let n=1;n<=6;n++){
+ P.forSeats(n);
+ assert(P.seats.every(x=>x-P.cardWidth/2>=200&&x+P.cardWidth/2<=1216));
+}

@@ -1,18 +1,11 @@
-// 各区间以逻辑像素标记。后两阶段为汤锅、双灶和连续出餐留位。
-HK.islands=[
- {end:3,meat:185,board:550,veg:940,dice:1240},
- {end:8,meat:154,board:460,veg:830,dice:1100},
- {end:11,meat:140,board:409,veg:751,dice:996},
- {end:15,meat:135,board:387,veg:719,dice:974}
-];
+// 关卡只决定本场的食材和空间。高柜与抽屉共用同一套触摸坐标。
 HK.islandPlan=g=>{
- const level=(g.trial?g.wallet.unlocked:g.index)+1,phase=HK.islands.findIndex(r=>level<=r.end);
- const meatOnly=!g.available(1)||level===14&&!g.trial;
- const burger=!meatOnly&&g.available(2),soup=!meatOnly&&g.available(3),row=HK.islands[phase];
- // 烤肉节只铺开点单用到的肉品，不改变菜单、订单、计时和设备等级。
- const [meat,board,veg,dice]=meatOnly?[375,1190,1190,1190]:
-  burger?(phase===1?[130,376,707,951]:phase===2?[124,364,694,926]:[119,350,672,906]):[row.meat,row.board,row.veg,row.dice];
- return {phase,meatOnly,burger,soup,meat,board,veg,dice,panStart:soup?559:burger?320:10,panEnd:meatOnly?780:850,mixEnd:burger?1051:1432};
+ const soup=g.unlockedFood('soup'),burger=g.unlockedFood('burger'),salad=g.uses('cubes');
+ const fruit=Object.keys(g.cfg.produce).filter(k=>g.cfg.produce[k].fruit&&g.uses(k));
+ const start=soup?184:4,end=burger?993:1435,meatOnly=!fruit.length&&!salad&&!burger&&!soup;
+ const meat=start+(meatOnly?364:burger?150:224),board=meatOnly?960:end-Math.min(burger?310:595,fruit.length*(burger?144:255));
+ const bowlEnd=salad?g.uses('carrot')?554:635:996;
+ return {phase:Number(soup),start,end,meat,board,meatOnly,soup,burger,fruit,salad,panStart:start,panEnd:bowlEnd-(salad?100:205),bowlEnd};
 };
 Object.assign(HK.View.prototype,{
  fit(k,x,y,w,h){
@@ -36,24 +29,30 @@ Object.assign(HK.View.prototype,{
  caption(z,label,alert=false){
   const {x,w,bottom,on}=z,y=bottom-21,width=Math.min(w-8,Math.max(70,label.length*21+28));
   this.rect(x-width/2,y-16,width,33,16,alert?'#b54222':on?this.v(y-16,33,'#469765','#165236'):this.v(y-16,33,'#fffcdf','#f4d59f'),on?'#fff3b3':'#a56936',2);
-  this.text(label,x,y+1,21,on||alert?'#fffce6':'#5e361f',850,width-13)
+  this.text(label,x,y+1,21,on||alert?'#fffce6':'#5e361f',800,width-13)
  },
- ingredient(id,k,label,l,r,top,bottom,group,fn,done=false){
-  const z=this.zone(id,l,r,top,bottom,group,fn),{x,y,w,h}=z;
-  const tw=Math.min(w-15,h*1.15,210),th=Math.min(h-44,tw*.71);
-  this.shadow(x,y+th*.45,tw*.6,th*.32);
-  this.rect(x-tw/2,y-th*.39,tw,th*.89,14,'#9d5732','#854623',2);
-  this.rect(x-tw/2,y-th*.52,tw,th*.91,14,this.v(y-th*.52,th,'#f6cc86','#c58747'),'#ffe4ac',2);
-  this.fit(k,x,y-6,tw*.93,Math.min(h-41,th*1.25));
-  this.caption(z,done?'✓ '+label:label)
+ // 木制柜体、釉面内盒和黄铜拉手。收纳区显示剩余份数。
+ cabinet(l,r,top,bottom){
+  const h=bottom-top;
+  this.rect(l+2,top+3,r-l-4,h-3,17,this.v(top,h,'#b87136','#69361e','#99512a'),'#64331e',3);
+  this.rect(l+7,top+8,r-l-14,h-17,12,this.v(top,h,'#58331e','#935733'),'#f8cd89',2)
  },
- // 两份半成品互不覆盖，双手只在最近使用的砧板上出现。
+ drawer(key,k,label,l,r,top,bottom,group,fn,count=0,done=false){
+  const z=this.zone(key,l,r,top,bottom,group,fn,count>0&&!done);
+  const {w,h,x,y}=z,a=top+11,b=bottom-36;
+  this.rect(l+10,a,w-20,b-a,13,this.v(a,b-a,'#bb864f','#fff2c6','#ecbf81'),'#693e25',3);
+  this.rect(l+13,a+3,w-26,b-a-7,10,null,'#fff5cc',2);
+  const size=Math.min(155,w-24);
+  this.fit(k,x,(a+b)/2,size,Math.min(h-47,119));
+  this.rect(x-20,b-5,40,7,3,'#f8ca73','#945222',2);
+  this.caption(z,(done?'✓ ':'')+label+(count?' ×'+count:''));
+ },
  boardZone(fruit,l,r){
   const {g,t,c}=this,f=fruit?g.produce:g.board,done=fruit?f?.cuts===2:g.sliced();
   const z=this.zone(fruit?'dice':'board',l,r,587,810,fruit?1:0,()=>fruit?g.dice():g.cut());
-  const {x,y,w}=z,bw=Math.min(270,w-16),size=Math.min(157,bw*.6);
-  this.shadow(x,y+58,bw*.54,35);this.fit('block',x,y,bw,179);
-  if(!f){this.paw(x,y,29,'#a2612e83');this.caption(z,fruit?'蔬果砧板':'切肉砧板');return}
+  const {x,y,w}=z,bw=Math.min(362,w-16),size=Math.min(157,bw*.6);
+  this.shadow(x,y+58,bw*.54,35);this.fit('block',x,y,bw,184);
+  if(!f){this.paw(x,y,29,'#a2612e83');this.caption(z,g.available(1)?'共用砧板':'切肉砧板');return}
   const a=g.cfg.produce[f.kind],n=f.cuts;
   if(!fruit)this.strips(f.kind,n,x,y,size);
   else if(done&&!f.fruit)this.fit(a.chopped,x,y,size,111);
@@ -70,47 +69,60 @@ Object.assign(HK.View.prototype,{
    this.line([[blade,y-51],[blade,y+47]],'#fffbe1',3);
    if(g.lastBoard===Number(fruit)||!(fruit?g.board:g.produce)){
     c.save();c.beginPath();c.rect(l,590,w,220);c.clip();
-    this.chefHands(x-size*.33,blade,y-12+165*(1-ramp(t-f.placed,0,.13)+(done?ramp(age,.07,.25):0)),hit,Math.min(.41,bw/605));
+    this.chefHands(x-size*.33,blade,y-12+165*(1-ramp(t-f.placed,0,.13)+(done?ramp(age,.07,.25):0)),hit,Math.min(.42,bw/650));
     c.restore()
    }
   }
+  if(f.use)this.text(f.use==='patty'?'汉堡肉饼':'沙拉牛肉粒',x,611,19,'#fff6da',800,w-10,'#7b4623');
   const one=fruit?g.gear.prep:g.gear.knife;
-  this.caption(z,done?fruit?'切好 · 装碗':'切好 · 下锅':automatic?'自动切肉中':one?'一键切配':n?'再切一刀':'切两刀')
+  this.caption(z,done?fruit?'切好 · 入盒':'切好 · 待下锅':automatic||fruit&&g.gear.prep?'自动切配中':one?'一键切配':n?'再切一刀':'切两刀')
  },
  garden(p){
-  const {g}=this,items=Object.entries(g.cfg.produce).filter(([k,a])=>g.unlockedFood(a.fruit?k:k==='carrot'?'salad':'green'));
-  const rows=items.length>3?2:1,cols=Math.min(3,items.length),w=(p.veg-p.board)/cols,h=220/rows;
-  items.forEach(([key,a],i)=>{
-   const l=p.board+i%cols*w,y=588+Math.floor(i/cols)*h;
-   this.ingredient(key,a.raw,a.name,l,l+w,y,y+h,1,()=>g.pickProduce(key),g.mix.includes(key))
+  const {g}=this;
+  if(p.fruit.length){
+   this.cabinet(p.board,p.end,588,807);
+   const w=(p.end-p.board)/p.fruit.length;
+   p.fruit.forEach((k,i)=>{
+    const a=g.cfg.produce[k],l=p.board+i*w,n=g.bins[k];
+    this.drawer(k,n?k:a.raw,a.name,l,l+w,590,806,1,()=>g.pickProduce(k),n)
+   })
+  }
+  if(!p.salad)return;
+  const items=['cubes','broccoli','carrot'].filter(k=>g.uses(k)),w=(877-p.bowlEnd)/items.length;
+  this.cabinet(p.bowlEnd,995,401,576);
+  items.forEach((k,i)=>{
+   const a=g.cfg.produce[k],l=p.bowlEnd+i*w,n=g.bins[k];
+   this.drawer(k,n||g.mix.includes(k)?a.chopped:k==='cubes'?'cubes':a.raw,g.mix.includes(k)?a.name:k==='cubes'&&!n?g.processing(k)?'切煎中':'煎肉粒':a.name,l,l+w,405,575,1,()=>g.pickProduce(k),n,g.mix.includes(k))
   });
-  this.boardZone(true,p.veg,p.dice);
-  const f=g.produce,ready=g.mixReady(),extra=ready&&f?.cuts===2;
-  const z=this.zone('mix',p.dice,p.mixEnd,588,extra?725:808,1,()=>ready?g.finishMix():g.addProduce(),ready||f?.cuts===2);
-  const {x,y}=z,size=Math.min(158,z.w-16,extra?92:155);
-  this.fit('bowl',x,y,size,124);
-  g.mix.forEach((k,i)=>this.fit(g.cfg.produce[k].chopped,x+[-.13,.13,0][i]*size,y-(i===2?.23:.12)*size,size*.44,size*.4));
-  this.caption(z,ready?g.mixKind()==='green'?'无胡萝卜出餐':'全料出餐':f?f.fruit?'装水果':'加配料':g.unlockedFood('green')?'沙拉碗':'水果碗');
-  if(extra)this.button('addExtra',x,763,z.w-9,63,f.fruit?'装水果':'加胡萝卜',()=>g.addProduce(),'gold',20)
+  const z=this.zone('mix',877,995,405,575,1,()=>g.finishMix(),g.mixReady());
+  this.fit('bowl',z.x,z.y+5,109,93);
+  g.mix.forEach((k,i)=>this.fit(g.cfg.produce[k].chopped,z.x+[-16,16,0][i],z.y-(i===2?24:12),48,43));
+  this.caption(z,g.mixReady()?g.mixKind()==='green'?'无胡萝卜':'全料出餐':'沙拉碗')
  },
  burger(p){
-  const {g,t}=this,n=g.layers.length,b=g.patty;
-  const key=b?'grilled':'patty',z=this.zone(key,p.soup?415:8,p.panStart,401,575,2,()=>b?g.layer('grilled'):g.startPatty(),b?.ready);
-  this.fit('range',z.x,z.y,Math.min(169,z.w-8),125);
-  this.fit(b?.ready?'grilled':'patty',z.x,z.y-18,Math.min(91,z.w*.57),78);
-  this.timer(z,b);this.caption(z,!b?'煎生肉饼':b.ready?'放肉饼':this.seconds(b));
-  ['bun','leaf','tomato','cap'].forEach((k,i)=>{
-   const x=p.mixEnd+i%2*103,y=588+Math.floor(i/2)*110;
-   this.ingredient(k,k,['下层面包','生菜','番茄','上层面包'][i],x,x+103,y,y+110,2,()=>g.layer(k),g.layers.includes(k))
-  });
-  const pack=this.zone('pack',p.mixEnd+206,1436,588,808,2,()=>g.packBurger(),n===5);
-  const {x,y}=pack;this.oval(x,y+42,77,24,'#fff4da','#c39764',4);
+  const {g,t}=this,n=g.layers.length,b=g.patty,l=p.end;
+  this.cabinet(l,1435,588,808);
+  // 上下层面包从同一个保温格取，叠到肉饼时切换成面包顶。
+  const k=n>=4?'cap':'bun',z=this.zone(k,l,l+128,589,808,2,()=>g.layer(k));
+  this.rect(l+11,601,106,164,14,this.v(601,164,'#86b695','#276049'),'#efca81',3);
+  for(let i=0;i<2;i++){
+   const y=614+69*i;
+   this.rect(l+18,y,92,61,9,this.v(y,61,'#4e281c','#c27633'),'#ffdfa0',2);
+   this.fit(i?'bun':'cap',l+64,y+31,82,45);
+   this.rect(l+36,y+1,56,6,3,'#ffd28a','#7d4925',1)
+  }
+  this.caption(z,n>=4?'盖面包':'面包底');
+  this.drawer('leaf','leaf','生菜',l+128,l+236,589,698,2,()=>g.layer('leaf'),0,n>1);
+  this.drawer('tomato','tomato','番茄',l+128,l+236,698,808,2,()=>g.layer('tomato'),0,n>2);
+  this.drawer(b?'grilled':'patty',b?'grilled':'patty',b?'放肉饼':g.processing('patty')?'切煎中':'煎肉饼',l+236,1435,589,698,2,()=>b?g.layer('grilled'):g.startPatty(),0,n>3);
+  const pack=this.zone('pack',l+236,1435,698,808,2,()=>g.packBurger(),n===5);
+  const {x,y}=pack;this.oval(x,y+18,60,15,'#fff4da','#c39764',3);
   for(let i=0;i<n;i++){
    const u=i===n-1?ramp(t-g.layerAt,0,.18):1;
-   this.fit(g.layers[i],x,y+27-[0,13,25,40,62][i]-(1-u)*35,133,70)
+   this.fit(g.layers[i],x,y+13-[0,8,14,20,33][i]-(1-u)*17,93,39)
   }
-  if(!n)this.paw(x,y+40,14,'#c0a374');
-  this.caption(pack,n===5?'汉堡出餐':!b&&!n?'汉堡台':(n+1)+' · '+g.cfg.layers[n][1])
+  if(!n)this.paw(x,y+17,12,'#c0a374');
+  this.caption(pack,n===5?'汉堡出餐':!b&&!n&&!g.processing('patty')?'汉堡台':(n+1)+' · '+g.cfg.layers[n][1])
  },
  seconds(a){return Math.max(0,a.time+a.start-this.t).toFixed(1)+' 秒'},
  timer(z,a){
@@ -123,16 +135,26 @@ Object.assign(HK.View.prototype,{
  },
  soup(){
   const {g,t}=this,s=g.stock,m=g.mixer,h=g.simmer;
-  // 设备就绪后原地变为下一动作，仍可让三台机器分别处理三份汤。
-  const pot=this.zone(s?.ready?'tear':'boil',6,148,401,575,3,()=>s?.ready?g.tear():g.boil(),s?.ready&&s.tears<2);
-  this.fit(s?.ready?'block':'stock',pot.x,pot.y,131,122);
-  if(s)this.fit(s.tears?'shreds':'white',pot.x,pot.y-(s.ready?0:20),79,54);
-  this.timer(pot,s);this.caption(pot,!s?'煮鸡胸肉':!s.ready?this.seconds(s):s.tears===2?'鸡丝备好':'撕丝 '+s.tears+'/2');
-  const mix=this.zone('puree',148,272,401,575,3,()=>g.puree(),m?.ready);
-  this.fit(m?'blend':'blender',mix.x+(m&&!m.ready?Math.sin(70*t)*2:0),mix.y,113,127);
-  this.timer(mix,m);this.caption(mix,!m?'搅拌机':m.ready?'已打好':this.seconds(m));
-  const stew=this.zone(h?.ready?'ladle':'stew',272,415,401,575,3,()=>h?.ready?g.ladle():g.stew(),h?.ready);
-  this.fit(h?'pot':'stock',stew.x,stew.y,133,124);
-  this.timer(stew,h);this.caption(stew,!h?'慢熬汤锅':h.ready?'盛汤出餐':this.seconds(h))
+  // 纵向汤柜，从熟鸡胸到搅打，最下层分碗。
+  this.cabinet(3,183,402,808);
+  this.rect(12,411,162,389,14,this.v(411,389,'#95b89b','#295a47','#133e34'),'#e0b86f',3);
+  for(const y of [525,655])this.rect(11,y,165,7,3,'#ebc181','#633820',2);
+  const top=this.zone('tear',5,182,404,527,3,()=>g.tear());
+  this.oval(top.x,top.y+9,61,22,'#f9edce','#e4b270',3);
+  if(s)this.fit('shreds',top.x,top.y,97,60);
+  else{
+   // 熟鸡胸用浅色肉纤维，与下方生鸡排区分。
+   this.at(top.x,top.y,-.18,()=>{
+    this.oval(0,1,43,21,this.v(-20,41,'#fffbe3','#f6d7aa','#ce8d58'),'#955c37',2);
+    for(let i=-2;i<=2;i++)this.line([[12*i-8,-11],[12*i,0],[12*i+11,8]],'#ffecc9',3)
+   })
+  }
+  this.caption(top,!s?'熟鸡胸 · 撕丝':s.tears===2?'鸡丝备好':'再撕一次');
+  const mix=this.zone('puree',5,182,528,657,3,()=>g.puree(),s?.tears===2&&!m);
+  this.fit(m?'blend':'blender',mix.x+(m&&!m.ready?Math.sin(70*t)*2:0),mix.y-4,114,83);
+  this.timer(mix,m);this.caption(mix,!m?g.gear.mixer?'自动搅打':'搅打鸡丝':m.ready?'已打好':this.seconds(m));
+  const pot=this.zone(h?.ready?'ladle':'stew',5,182,658,808,3,()=>h?.ready?g.ladle():g.stew(),h?.ready||m?.ready&&!h);
+  this.fit(h?'pot':'stock',pot.x,pot.y-4,g.gear.stockpot?145:115,101);
+  this.timer(pot,h);this.caption(pot,!h?'熬汤 · '+g.capacity()+' 碗':h.ready?'盛汤 · 余 '+h.left+' 碗':this.seconds(h))
  }
 });

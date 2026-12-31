@@ -6,10 +6,11 @@ async function acceptance(v,canvas,dispatch,report){
  const hidden=()=>{const ids=v.hits.map(h=>h.id);
   check(!g.level.menu.includes('chicken')===!ids.includes('rawchicken'),'未解锁鸡肉隐藏');
   check(!ids.some(id=>id.startsWith('nav')),'全程免切页');
-  const meatOnly=!g.trial&&g.index===13;
-  for(const [page,key] of [[1,'dice'],[2,'pack'],[3,'puree']])check(ids.includes(key)===(!meatOnly&&g.available(page)),'工位 '+key);
+  for(const [page,key] of [[2,'pack'],[3,'puree']])check(ids.includes(key)===g.available(page),'工位 '+key);
+  for(const k of Object.keys(g.cfg.produce))check(ids.includes(k)===g.uses(k),'按单显示 '+k);
+  check(!ids.includes('boil'),'熟鸡胸起步');
   check(g.canUnlocked()===ids.includes('can'),'罐头显示规则');
-  check(ids.includes('carrot')===!!(g.level.menu.includes('salad')&&!meatOnly),'胡萝卜显示规则');
+  check(ids.includes('carrot')===!!(g.level.menu.includes('salad')),'胡萝卜显示规则');
  };
  const point=key=>{const h=v.hits.find(h=>h.id===key);check(h,key);return [h.x+h.w/2,h.y+h.h/2]};
  const tap=(...keys)=>{for(const key of keys){const xy=point(key);dispatch('pointerdown',xy);dispatch('pointerup',xy);frame(.13)}};
@@ -24,7 +25,12 @@ async function acceptance(v,canvas,dispatch,report){
   else{
 
    for(const a of k==='green'?['cubes','broccoli']:[k]){
-    tap(a,'dice');if(!g.gear.prep)tap('dice');tap('mix');
+    if(!g.bins[a]){
+     tap(a);
+     if(a==='cubes'){tap('board');frame(.6);tap('pan');frame(3.1)}
+     else if(!g.gear.prep){tap('dice','dice');frame(.2)}else frame(.6)
+    }
+    tap(a)
    }
    if(k==='green')tap('mix')
   }
@@ -114,10 +120,14 @@ async function acceptance(v,canvas,dispatch,report){
  drag('can','dog0');check(g.cans===2&&d.patience>before,'拖拽喂食');
  tap('can','dog1');check(g.cans===1&&g.used===2,'点选喂食');
 
- const salad=()=>{for(const a of ['cubes','broccoli'])tap(a,'dice','dice','mix')};
+ const salad=()=>{
+  if(!g.bins.cubes){tap('cubes','board','board','pan');frame(3.1)}
+  if(!g.bins.broccoli){tap('broccoli','dice','dice');frame(.2)}
+  tap('cubes','broccoli')
+ };
  salad();tap('carrot','mix');check(g.slots[0]?.kind==='green'&&g.produce.kind==='carrot','未切胡萝卜不挡出餐');
- salad();tap('carrot','dice','dice','mix');check(g.slots[1]?.kind==='green'&&g.produce.cuts===2,'已切胡萝卜也能留在案板');
- tap('mix');salad();tap('mix');check(g.slots[2]?.kind==='salad','保留的胡萝卜可做全料');
+ tap('dice','dice');frame(.2);salad();tap('mix');check(g.slots[1]?.kind==='green'&&g.bins.carrot===2,'备料不串单');
+ tap('carrot');salad();tap('mix');check(g.slots[2]?.kind==='salad'&&g.bins.carrot===1,'保留的胡萝卜可做全料');
  tap('pause','home','shop');const money=g.wallet.coins;
  drag('detail5','detail2');check(v.shopY>0&&money===g.wallet.coins,'滚动不购买');
  for(let i=0;i<4;i++){dispatch('pointerdown',[350,650]);dispatch('pointermove',[350,190]);dispatch('pointerup',[350,190]);frame()}
@@ -132,12 +142,22 @@ async function acceptance(v,canvas,dispatch,report){
  // 同一屏用实际点击交错完成鸡汤、手叠汉堡、第二口煎锅和水果。
  g.home();clock.clear();g.wallet.gear={double:true,plate:true};g.start(14);frame(7);
  check(v.hits.every(h=>v.locate(h.x+h.w/2,h.y+h.h/2)?.id===h.id),'控制中心命中');
- tap('boil','patty','bun','leaf','tomato','rawbeef','board','board','pan2');
- check(g.pan2&&!g.pan&&g.stock&&g.patty,'独立计时与双灶');
- tap('kiwi','dice','dice','mix');frame(2);
- tap('tear','tear','puree','grilled','cap','pack','bowl');frame(2);
- tap('stew');frame(3.4);tap('ladle');
+ tap('tear','tear','puree','patty','board','board','bun','leaf','tomato','rawbeef','board','board');
+ check(g.pan2&&!g.board&&g.mixer&&g.pan.use==='patty','同板切肉与双灶');
+ tap('kiwi','dice','dice');frame(.2);tap('kiwi');frame(2);
+ tap('stew','grilled','cap','pack','bowl');frame(3.4);tap('ladle');
+ check(g.simmer.left===1&&g.bins.kiwi===1,'批量切配和多份汤');
  check(g.slots.map(f=>f?.kind).join()==='kiwi,burger,beef,soup','四菜同屏出餐');
+ // 烤肉节缺少双灶时，推荐直达详情，不自动扣款。
+ g.home();clock.clear();g.wallet.gear={};g.index=13;frame();
+ const balance=g.wallet.coins;
+ tap('recommended');check(g.shop&&v.hits.some(h=>h.id==='buy8')&&balance===g.wallet.coins,'双灶推荐不扣款');
+ tap('back');
+ // 手指按住时原碗已经发车，松开不可误选刚到的下一碗。
+ g.start(8);frame(7);g.plate({kind:'beef',id:++g.serial},1110);frame();
+ const pos=point('slot0');dispatch('pointerdown',pos);
+ g.slots[0]={kind:'salad',id:++g.serial};dispatch('pointerup',pos);frame();
+ check(g.selected===-1&&g.slots[0]?.kind==='salad','异步换碗防误触');
  report('PASS 交错操作四种菜品、双灶选锅和同屏命中');
  report('PASS 15 map nodes, lock, back, replay, opening, best stars, bonus and final level');
  report('PASS drag and tap cans, salad separation, shop scroll');

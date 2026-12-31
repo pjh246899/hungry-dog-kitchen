@@ -2,11 +2,11 @@
 (()=>{
  const cfg=HK.config;
  Object.assign(cfg.rules,{maxKinds:3,maxServings:5,canEvery:5,canLimit:3,canRestore:.4,
-  times:{patty:3.1,stock:2.6,mixer:1.8,simmer:3.2}});
+  times:{mixer:1.8,simmer:3.2}});
  cfg.counters=['煎肉台','蔬果台','汉堡台','浓汤台'];
  cfg.produce={
   kiwi:{name:'猕猴桃',raw:'wholeKiwi',fruit:true},berry:{name:'草莓',raw:'wholeBerry',fruit:true},guava:{name:'芭乐',raw:'wholeGuava',fruit:true},
-  cubes:{name:'熟牛肉',raw:'seared',chopped:'cubes'},carrot:{name:'胡萝卜',raw:'carrot',chopped:'coins'},broccoli:{name:'西兰花',raw:'broccoli',chopped:'florets'}
+  cubes:{name:'牛肉粒',raw:'seared',chopped:'cubes'},carrot:{name:'胡萝卜',raw:'carrot',chopped:'coins'},broccoli:{name:'西兰花',raw:'broccoli',chopped:'florets'}
  };
  cfg.layers=[['bun','下层面包'],['leaf','生菜'],['tomato','番茄'],['grilled','熟肉饼'],['cap','上层面包']];
  for(const [k,v] of Object.entries(cfg.recipes))v.page=0;
@@ -39,7 +39,7 @@
   ["全席晚市",6,51,1.5,"BCF BHT LGH CTS KBB KHT cB GTC LK CT",192,236,6,268]
  ];
  const cast=['mai','bao','tong','ju','bu'];
- const lines=['手切两刀 · 拖碗送餐','两桌轮换 · 鸡肉解锁','鲜切水果 · 留神糊锅','两份拼单 · 每份收款','牛肉粒配西兰花 · 小心火苗','全料沙拉多胡萝卜','煎肉饼时先铺三层配料','第三席加入 · 三件组合餐','两份牛肉并行下锅','煮鸡 · 撕丝 · 搅打 · 慢熬','第四席加入 · 熬汤时做肉','四桌高峰 · 同时备菜','第五席加入 · 鸡肉后续牛肉','30 秒烤肉节 · 双灶必不可少','六桌晚市 · 续餐与抢食预警'];
+ const lines=['手切两刀 · 拖碗送餐','两桌轮换 · 鸡肉解锁','鲜切水果 · 留神糊锅','两份拼单 · 每份收款','牛肉粒配西兰花 · 小心火苗','全料沙拉多胡萝卜','共用煎锅 · 边煎边叠汉堡','第三席加入 · 三件组合餐','两份牛肉并行下锅','熟鸡胸撕丝 · 一锅两碗','第四席加入 · 熬汤时做肉','四桌高峰 · 同时备菜','第五席加入 · 鸡肉后续牛肉','30 秒烤肉节 · 双灶必不可少','六桌晚市 · 续餐与抢食预警'];
  cfg.levels=data.map(([name,seats,patience,gap,orders,one,two,comboTime,three],i)=>{
   const queue=orders.split(' ').map((token,j)=>{
    const guest=token[0]==='c'?'ke':cast[j%cast.length];
@@ -47,7 +47,9 @@
    const order=token==='cB'?['chicken']:Array.from(token.replace(/^c/,''),k=>keys[k]);
    return [guest,order,j===1?gap:0];
   });
-  const menu=i<5?(i===4?[...simple,'green']:simple.slice(0,i===0?1:i===1?2:5)):i===5?[...simple,'green','salad']:i<9?lunch:all;
+  // 只陈列本关订单和续餐需要的菜品，保留稳定的排序。
+  const demand=new Set(queue.flatMap(([dog,items])=>[...items,...(cfg.cast[dog].likes||[])]));
+  const menu=all.filter(k=>demand.has(k));
   return {name,patience,comboTime,queue,goals:[one,two,three],goal:queue.length,seats,menu,line:lines[i],duration:i===13?30:0,theft:i===14,intro:'净收入  ★ '+one+'    ★★ '+two+'    ★★★ '+three+' 币'+(i===13?' · 限时 30 秒':'')};
  });
  cfg.trial={name:'新品试做',goal:3,seats:3,safe:true,menu:all,comboTime:8,pace:1,intro:'练习保护 · 不会超时，不写入存档',queue:[
