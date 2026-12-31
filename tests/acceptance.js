@@ -29,6 +29,10 @@ async function acceptance(v,canvas,dispatch,report){
   frame(.4);check(g.slots[0]?.kind===k||g.job?.food?.kind===k,'plate '+k)
  }
  frame();
+ // 新档首关可玩，锁定节点只提示，不允许点击穿透。
+ tap('map');check(v.mapOpen&&v.hits.filter(h=>h.id.startsWith('level')).length===15,'全图');
+ tap('level14');check(v.mapOpen&&!clock.opening&&g.index===0,'锁关');
+ tap('mapBack');check(!v.mapOpen,'返回餐厅');
  for(let i=0;i<5;i++){
   tap('start');frame(3.5);check(g.screen==='home','opening');frame(2.9);
   check(g.index===i&&g.active,'start');hidden();
@@ -106,6 +110,14 @@ async function acceptance(v,canvas,dispatch,report){
  drag('detail5','detail2');check(v.shopY>0&&money===g.wallet.coins,'滚动不购买');
  for(let i=0;i<4;i++){dispatch('pointerdown',[350,650]);dispatch('pointermove',[350,190]);dispatch('pointerup',[350,190]);frame()}
  tap('detail13');check(v.hits.some(h=>h.id==='buy13')&&money===g.wallet.coins,'查看末件不扣款');
+ // 任意一关重玩仍沿用开场保护和原存档，不再领取首通。
+ tap('back','map');const history=g.wallet.best.join(),cash=g.wallet.coins;
+ tap('level2');frame(3);check(clock.opening&&g.screen==='home'&&!v.mapOpen,'地图开场');
+ frame(1.5);check(g.active&&g.index===2&&!g.trial,'重玩第三关');
+ g.sales=g.level.goals[0];g.recount();g.settle();frame();
+ check(g.wallet.best.join()===history&&g.wallet.unlocked===14&&g.wallet.coins===cash+g.earned&&!g.bonusCoins,'重玩保护');
+ tap('home','map','level14');frame(5);check(g.active&&g.index===14,'末关');
+ report('PASS 15 map nodes, lock, back, replay, opening, best stars, bonus and final level');
  report('PASS drag and tap cans, salad separation, shop scroll');
  report('PASS: 15 levels, hidden locks, shop, saved progress, timed rush, trial');
 }

@@ -2,7 +2,7 @@
 const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 for(const [,file] of fs.readFileSync('index.html','utf8').matchAll(/<script src="([^"]+)"/g))if(!file.endsWith('main.js'))vm.runInThisContext(fs.readFileSync(file,'utf8'));
 (async()=>{
- const art={};await Promise.all(HK.assets.map(async k=>art[k]=await loadImage('assets/'+k+'.webp')));
+ const art={};await Promise.all(HK.assets.map(async k=>art[k]=await loadImage(HK.assetPath(k))));
  const canvas=createCanvas(1440,810),ctx=canvas.getContext('2d');
  const g=new HK.Game(new HK.Wallet(null)),tm=new HK.Timeline(g);
  const v=new HK.View(ctx,art,g,tm,{unlock(){},play(){}});
