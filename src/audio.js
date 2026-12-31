@@ -92,6 +92,26 @@ HK.Sfx=class{
   const t=a.currentTime;
   if(t-(this.last[key]??-5)<(key==='warning'?.9:key==='cut'?.012:.04))return;
   this.last[key]=t;
+  // 并发时减少鸣笛，咔嗒声的间隔跟随车速。到站双铃叠加瓷碗声。
+  if(key==='dispatch'){
+   if(t-(this.whistleAt??-6)>3.5){
+    this.whistleAt=t;
+    for(const offset of [0,.145]){
+     this.tone(630,830,.17,.07,offset);
+     this.tone(943,1240,.16,.043,offset)
+    }
+   }
+   for(let i=0;i<5;i++){
+    const delay=(.21+i*.125)*e.duration;
+    this.tone(195,70,.058,.052,delay,'triangle');
+    this.tone(320,125,.042,.031,delay+.045,'triangle')
+   }
+   return
+  }
+  if(key==='arrive'){
+   this.tone(1260,1256,.25,.085);this.tone(2522,2514,.13,.021);
+   this.tone(1680,1675,.24,.065,.075)
+  }
   if(key==='bark'){
    if(t<this.nextDog)return;this.nextDog=t+1.56;
    const rate=({corgi:1.13,golden:.99,lab:.9})[e.breed]||1;

@@ -5,7 +5,7 @@ const smooth=v=>{v=sat(v);return v*v*(3-2*v)};
 const ramp=(x,a,b)=>smooth((x-a)/(b-a));
 const project=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u)];
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-// 前三格保持原出餐架坐标；餐盘和不粘锅新增的两格向左扩展，避开连送与罐头面板。
+// 关卡开始时按实际出餐位计算轨道装载坐标。
 const P=HK.layout={rack:[594,724,854,494,414],foot:296,pass:346,door:[153,215],
  home:[566,436],counter:346,cardWidth:330};
 P.bowl=i=>[P.seats[i]+P.facing[i]*68,318];

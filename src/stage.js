@@ -1,7 +1,7 @@
-// 厨师站在案台内侧，远处的服务员和宠物共享脚底坐标。操作台单独截断远景。
+// 厨师站在案台内侧，宠物共享脚底坐标。操作台单独截断远景。
 Object.assign(HK.View.prototype,{
  stage(){
-  const {g,c,clock,t}=this,people=[],wait=this.waiter.sample(g),n=g.level.seats,w=P.cardWidth;
+  const {g,c,clock,t}=this,people=[],n=g.level.seats,w=P.cardWidth;
   this.backdrop('room'+g.index+'-'+n,()=>{
    this.img('dining',720,-106,1440,.5,0);
    for(let i=0;i<n;i++){
@@ -32,7 +32,7 @@ Object.assign(HK.View.prototype,{
     }else if(d.eating){
      this.shadow(bx,by-1,46,12);this.img(d.eating.food.kind,bx,by,72,.5,1);
      this.bar(x-70,324,140,10,(t-d.eating.start)/d.eat,'#ffc843');
-    }else if(!(g.job?.dog===d&&wait.drop>.3)){
+    }else if(!(g.job?.dog===d&&!g.job.delivered&&t-g.job.start>g.job.duration*.82)){
      this.shadow(bx,by,42,10);this.img('bowl',bx,by,61,.5,1);
     }
     if(d.spare){const sx=P.spare(i)[0];this.img(d.spare.kind,sx,318,54,.5,1);this.text('备',sx,262,20,'#fff',800,33,'#583210')}
@@ -46,7 +46,6 @@ Object.assign(HK.View.prototype,{
    }});
   }
   for(const {d} of clock.ghosts){const p=clock.pose(d);people.push({y:p.y,paint:()=>this.dogLayer(p)})}
-  if(g.gear.waiter)people.push({y:wait.y,paint:()=>this.waiter.draw(wait)});
   people.sort((a,b)=>a.y-b.y).forEach(o=>o.paint());
   g.seats.forEach((d,i)=>{
    if(d?.phase!=='in')return;
@@ -60,8 +59,7 @@ Object.assign(HK.View.prototype,{
    }
   });
   for(const fx of g.fx){let u=t-fx.start;this.alpha((1.1-u)*3,()=>this.text(fx.text,P.seats[fx.i],192-65*u,Math.min(35,24+P.cardWidth/25),fx.color,900,P.cardWidth*.85,'#fff8dc'))}
-  this.kitchen(wait);
-  if(wait.scoop>.005){c.save();c.beginPath();c.rect(0,P.counter,W,121);c.clip();this.waiter.draw(wait,true);c.restore()}
+  this.kitchen();
  },
  order(d,x,match){
   const {g,c,t}=this,mood=g.mood(d),low=mood>=2,red=mood===3,ref=d.refill;

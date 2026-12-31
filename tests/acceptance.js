@@ -5,22 +5,24 @@ async function acceptance(v,canvas,dispatch,report){
  const frame=(t=0)=>{while(t>1e-6){const dt=Math.min(.2,t);clock.step(dt);t-=dt}v.draw();g.events.length=0};
  const hidden=()=>{const ids=v.hits.map(h=>h.id);
   check(!g.level.menu.includes('chicken')===!ids.includes('rawchicken'),'未解锁鸡肉隐藏');
-  for(let p=0;p<4;p++)check(g.available(p)===ids.includes('nav'+p),'工位'+p+'显示规则');
+  check(!ids.some(id=>id.startsWith('nav')),'全程免切页');
+  const meatOnly=!g.trial&&g.index===13;
+  for(const [page,key] of [[1,'dice'],[2,'pack'],[3,'puree']])check(ids.includes(key)===(!meatOnly&&g.available(page)),'工位 '+key);
   check(g.canUnlocked()===ids.includes('can'),'罐头显示规则');
-  check(ids.includes('carrot')===!!(g.level.menu.includes('salad')&&g.page===1),'胡萝卜显示规则');
+  check(ids.includes('carrot')===!!(g.level.menu.includes('salad')&&!meatOnly),'胡萝卜显示规则');
  };
  const point=key=>{const h=v.hits.find(h=>h.id===key);check(h,key);return [h.x+h.w/2,h.y+h.h/2]};
  const tap=(...keys)=>{for(const key of keys){const xy=point(key);dispatch('pointerdown',xy);dispatch('pointerup',xy);frame(.13)}};
  const drag=(a,b)=>{const dest=point(b);dispatch('pointerdown',point(a));dispatch('pointermove',dest);frame(.1);dispatch('pointerup',dest);frame(.15)};
  function fry(k){
-  tap('nav0','raw'+k,'board');
+  tap('raw'+k,'board');
   if(!g.gear.knife)tap('board');else frame(.6);
   tap('pan');check(g.pan?.kind===k,'pan '+k);
  }
  function prepare(k){
   if(['beef','chicken'].includes(k)){fry(k);frame(3.1);tap('bowl')}
   else{
-   tap('nav1');
+
    for(const a of k==='green'?['cubes','broccoli']:[k]){
     tap(a,'dice');if(!g.gear.prep)tap('dice');tap('mix');
    }
@@ -47,10 +49,10 @@ async function acceptance(v,canvas,dispatch,report){
   tap('start');frame(3.5);check(g.screen==='home','opening');frame(2.9);
   check(g.index===i&&g.active,'start');hidden();
   if(i===4){
-   fry('beef');tap('nav1');frame(8);check(g.heat()==='trash','burn');
+   fry('beef');frame(8);check(g.heat()==='trash','burn');
    tap('pause');frame(8);check(g.heat()==='trash','pause');
    tap('resume');frame(4);check(g.heat()==='fire','fire');
-   tap('heat','heat');check(g.heat()==='spray','spray');frame(1.05);tap('heat');
+   tap('heat');check(g.heat()==='spray','spray');frame(1.05);tap('heat');
    check(g.waste===3&&!g.pan,'clear');tap('pause','restart');frame(2)
   }
   for(const [j,[dog,order]] of g.level.queue.entries()){
@@ -77,7 +79,7 @@ async function acceptance(v,canvas,dispatch,report){
  const restored=new HK.Wallet(g.wallet.storage);
  check(restored.coins===g.wallet.coins&&restored.best.slice(0,5).every(s=>s===3),'save');
  tap('prev','start');frame(7);prepare('green');frame(1.6);check(g.sales===10,'salad replay');frame(55);check(g.rating<100,'timeout');
- tap('pause','home','trial');frame(9);tap('nav1','nav0');check(!v.hits.some(h=>h.id==='nav2'||h.id==='nav3'),'练习隐藏工位');frame(55);check(g.lost===0,'trial');
+ tap('pause','home','trial');frame(9);check(!v.hits.some(h=>h.id==='nav2'||h.id==='nav3'),'练习隐藏工位');frame(55);check(g.lost===0,'trial');
  // 6–15 关使用原画布逐关检查隐藏规则、多桌坐标、订单与结算；第 14 关检查限时截止。
  const consume=(d)=>{let n=0;while((d.eating||d.spare)&&n++<8){
   if(d.eating){const {food,ordered}=d.eating;if(ordered)d.left.splice(d.left.indexOf(food.kind),1);d.sat=Math.min(d.target,d.sat+g.cfg.recipes[food.kind].value);d.eating=null;
@@ -108,10 +110,10 @@ async function acceptance(v,canvas,dispatch,report){
  // 回归拖动取消、点选、两种沙拉，以及拖动商城货架防止误购。
  g.home();clock.clear();g.wallet.gear={};g.wallet.cans=3;g.start(5);frame(12);
  const d=g.seats[0],before=d.patience;
- drag('can','nav0');check(g.cans===3&&!g.canMode,'取消喂食');
+ drag('can','board');check(g.cans===3&&!g.canMode,'取消喂食');
  drag('can','dog0');check(g.cans===2&&d.patience>before,'拖拽喂食');
  tap('can','dog1');check(g.cans===1&&g.used===2,'点选喂食');
- tap('nav1');
+
  const salad=()=>{for(const a of ['cubes','broccoli'])tap(a,'dice','dice','mix')};
  salad();tap('carrot','mix');check(g.slots[0]?.kind==='green'&&g.produce.kind==='carrot','未切胡萝卜不挡出餐');
  salad();tap('carrot','dice','dice','mix');check(g.slots[1]?.kind==='green'&&g.produce.cuts===2,'已切胡萝卜也能留在案板');
@@ -127,6 +129,16 @@ async function acceptance(v,canvas,dispatch,report){
  g.sales=g.level.goals[0];g.recount();g.settle();frame();
  check(g.wallet.best.join()===history&&g.wallet.unlocked===14&&g.wallet.coins===cash+g.earned&&!g.bonusCoins,'重玩保护');
  tap('home','map','level14');frame(5);check(g.active&&g.index===14,'末关');
+ // 同一屏用实际点击交错完成鸡汤、手叠汉堡、第二口煎锅和水果。
+ g.home();clock.clear();g.wallet.gear={double:true,plate:true};g.start(14);frame(7);
+ check(v.hits.every(h=>v.locate(h.x+h.w/2,h.y+h.h/2)?.id===h.id),'控制中心命中');
+ tap('boil','patty','bun','leaf','tomato','rawbeef','board','board','pan2');
+ check(g.pan2&&!g.pan&&g.stock&&g.patty,'独立计时与双灶');
+ tap('kiwi','dice','dice','mix');frame(2);
+ tap('tear','tear','puree','grilled','cap','pack','bowl');frame(2);
+ tap('stew');frame(3.4);tap('ladle');
+ check(g.slots.map(f=>f?.kind).join()==='kiwi,burger,beef,soup','四菜同屏出餐');
+ report('PASS 交错操作四种菜品、双灶选锅和同屏命中');
  report('PASS 15 map nodes, lock, back, replay, opening, best stars, bonus and final level');
  report('PASS drag and tap cans, salad separation, shop scroll');
  report('PASS: 15 levels, hidden locks, shop, saved progress, timed rush, trial');

@@ -2,12 +2,12 @@
 class View extends HK.Paint{
  constructor(ctx,art,g,clock,audio){
   super(ctx,art);this.g=g;this.clock=clock;this.audio=audio;
-  this.hits=[];this.hover='';this.pressed='';this.dog=new HK.Dog(this);this.waiter=new HK.Waiter(this);
+  this.hits=[];this.hover='';this.pressed='';this.dog=new HK.Dog(this);
  }
  get t(){return this.clock.time}
  hit(id,x,y,w,h,action){
   if(this.hideInput)return false;
-  if(this.meatTransform){x=144+x*.8;y=161+y*.8;w*=.8;h*=.8}this.hits.push({id,x,y,w,h,action});return this.hover===id||this.pressed===id}
+  this.hits.push({id,x,y,w,h,action});return this.hover===id||this.pressed===id}
  locate(x,y){return this.hits.findLast(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)}
  panel(x,y,w,h,green=false,r=24){
   this.shade(()=>this.rect(x,y+4,w,h,r,green?'#124732':'#af6936','#633815',2),4,9);

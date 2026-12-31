@@ -4,10 +4,13 @@ Object.assign(HK.View.prototype,{
   const {g,c}=this,w=g.wallet,e=w.gear,items=HK.items,sel=this.product??0;
   const draw=(sx,sy,sw,sh,x,y,width)=>c.drawImage(this.art.shopArt,sx,sy,sw,sh,x,y,width,width*sh/sw);
   const icon=(i,x,y,width)=>{
+   if([2,10,13].includes(i)){
+    this.trainModel(x,y+width*.19,width/164,[2,10,13].indexOf(i),0,'beef');return
+   }
    if(i<6){
     const sx=[105,280,458,106,280,458][i],sy=i<3?231:478;
     draw(sx,sy,144,129,x-width/2,y-width*.448,width);
-   }else if(i===10||i===13)draw(458,231,144,129,x-width/2,y-width*.448,width);
+   }
    else if(i===8){for(const s of [-1,1])this.fit('range',x+s*width*.24,y,width*.57,width*.76)}
    else this.fit(['knife','skillet',null,'blender',null,'pot','bowl'][i-6],x,y,width,width*.8);
   };
@@ -45,7 +48,7 @@ Object.assign(HK.View.prototype,{
   const [key,name,level,cost,desc,requires]=items[sel];
   this.text('设备详情',1041,191,32,'#70401c');
   this.rect(790,224,502,235,14,this.v(224,235,'#8a5735','#dbac6f','#986039'),'#b7813b',5);
-  if([2,10,13].includes(sel))draw(727,234,393,230,842,225,396);
+  if([2,10,13].includes(sel))icon(sel,1041,340,355);
   else icon(sel,1041,340,234);
   this.text(name,960,505,34,'#53301b',900,302);
   this.rect(1119,483,165,45,22,'#ecd09a');

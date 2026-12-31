@@ -23,9 +23,9 @@ HK.Game=class{
  for(const k of ['beef','chicken'])this.cfg.recipes[k]={...this.cfg.recipes[k],time:this.gear.pan?(k==='beef'?2.4:2.1):HK.config.recipes[k].time};
  Object.assign(this,{screen:'play',paused:false,trial,index,t:0,acc:0,done:0,lost:0,rating:this.r.rating,lossAt:-10,barkAt:-10,mistakes:0,earned:0,stars:0,next:0,serial:0,selected:-1,pan:null,pan2:null,board:null,cleanBowl:false,perfects:0,bestChain:0,chain:0,chainEnd:0,flash:null,plating:null,lastCut:null,
   seats:Array(this.cfg.levels[index].seats).fill(null),slots:Array(this.r.slots+(this.gear.plate?1:0)+(this.gear.nonstick?1:0)).fill(null),jobs:[],job:null,events:[],msg:null,fx:[],theft:null,stops:0,thefts:0});
-  // 额外出餐位在原木托盘内等分，手臂取餐与触点使用相同中心。
-  P.rack=Array.from(this.slots,(_,i)=>725+(i-(this.slots.length-1)/2)*396/this.slots.length);
-  P.pick=P.rack.map(x=>[x-48,435]);
+  // 承接旧存档三个配送等级。轨道和餐架使用相同的取餐坐标。
+  if(this.gear.senior||this.gear.skilled)this.gear.waiter=true;
+  P.rack=Array.from(this.slots,(_,i)=>1000+(i+.5)*430/this.slots.length);
   this.initStations();this.emit('open');this.admit();return true;
  }
  home(){if(this.screen==='play')this.cashOut(false);
@@ -74,16 +74,19 @@ HK.Game=class{
   }
   this.jobs.push({type:'serve',dog:d,food:f,valid,source});
   if(valid){d.guard=this.t+this.r.grace;if(this.theft?.actor===d)this.theft=null}
-  this.emit('dispatch',{id:d.id,food:f.id});this.schedule();return true;
+  this.schedule();return true;
  }
  schedule(){
   if(this.job||!this.jobs.length)return;
   const j=this.jobs.shift();
   this.job={...j,start:this.t,duration:j.type==='serve'?this.deliverTime():this.r.stop,delivered:false};
+  this.job.dropSpare=!!j.dog.eating&&j.dog.eating.start+j.dog.eat>this.t+this.job.duration;
+  // 发车才鸣笛，队列中的碗仍在架上。
+  if(j.type==='serve')this.emit('dispatch',{id:j.dog.id,food:j.food.id,duration:this.job.duration});
  }
  deliverTime(){return this.gear.senior?.58:this.gear.skilled?.73:this.r.deliver}
  returnTime(){return this.gear.senior?.34:this.gear.skilled?.42:this.r.returnTime}
- // 单人空闲时检查所有碗，先照顾正在等餐的客人，再补桌边备用餐。
+ // 小火车空闲时检查所有碗，先照顾正在等餐的客人，再补桌边备用餐。
  autoServe(){
   if(!this.active||!this.gear.waiter||this.job||this.jobs.length)return;
   const guests=this.seats.filter(d=>d?.phase==='in'&&this.promised(d).length<2&&
@@ -98,7 +101,7 @@ HK.Game=class{
    if(sent)return;
   }
  }
- updateWaiter(){
+ updateTrain(){
   this.schedule();const j=this.job;if(!j)return;
   const age=this.t-j.start;
   if(!j.delivered&&age+1e-8>=j.duration){
@@ -226,7 +229,7 @@ HK.Game=class{
   this.fx=this.fx.filter(a=>this.t-a.start<1.1);
   if(this.msg&&this.msg.until<=this.t)this.msg=null;
   this.updatePans();
-  this.updateBlade();this.updateStations();this.updateWaiter();this.autoServe();
+  this.updateBlade();this.updateStations();this.updateTrain();this.autoServe();
   for(const d of this.seats){
    if(!d)continue;
    if(d.phase==='enter'){
