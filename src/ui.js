@@ -14,14 +14,20 @@ Object.assign(HK.View.prototype,{
   this.text(g.wallet.coins,1381,43,26,'#70401b',800,76);
   this.small('sound',1323,125,()=>this.audio.toggle());this.small('pause',1397,125,()=>g.pause());
   if(g.level.duration){this.panel(540,126,360,52,true,24);this.text('烤肉节 · 剩余 '+Math.max(0,Math.ceil(g.level.duration-g.t))+' 秒',720,153,23,'#fffbe4',900,330)}
-  this.shade(()=>this.rect(14,364,489,63,28,alert?'#b73928':'#224e3e','#ffedac',3));
-  this.paw(47,395,17,'#ffdd90');this.text(this.tip(),274,396,26,'#fffbea',800,413);
+  // 提示移到轨道右上方，避免遮住行进中的小火车。
+  const tip=this.tip();
+  if(g.gear.waiter){
+   this.rect(1221,178,207,108,21,alert?'#b73928':'#194733ef','#ffedac',3);
+   const len=tip.length>9?Math.ceil(tip.length/2):tip.length;
+   this.text(tip.slice(0,len),1324,len===tip.length?233:213,22,'#fffbea',800,192);
+   this.text(tip.slice(len),1324,251,22,'#fffbea',800,192)
+  }else{
+   this.paw(435,369,18,'#ffde92');this.text(tip,738,370,27,'#fff9dd',850,540,'#6e361d')
+  }
   const glow=g.chain>1&&t-g.flash?.at<.62;
-  this.rect(942,356,206,81,24,glow?'#99441a':'#60371f','#ffe19f',3);
-  this.coin(969,383,16);
-  this.text(g.chain?'连送 × '+g.chain:'连送加小费',1057,382,25,'#fff1a5',900,143);
-  this.text(g.chain?Math.max(0,g.chainEnd-t).toFixed(1)+'s':'奖励',1110,413,19,'#fffce6',800,59);
-  this.bar(957,407,115,11,g.chain?(g.chainEnd-t)/g.level.comboTime:0,'#ffd032');
+  this.rect(1006,505,184,65,21,glow?'#99441a':'#60371f','#ffe19f',3);
+  this.text(g.chain?'连送 ×'+g.chain+'   '+Math.max(0,g.chainEnd-t).toFixed(1)+'s':'连送加小费',1098,528,22,'#ffefb5',850,166);
+  this.bar(1024,550,148,9,g.chain?(g.chainEnd-t)/g.level.comboTime:0,'#ffd032');
   if(g.flash&&g.flash.n>1&&t-g.flash.at<1){
    const u=t-g.flash.at;
    this.alpha((1-u)*3,()=>this.text('连送 × '+g.flash.n,1105,320-53*u,41+Math.sin(Math.PI*u)*6,'#fff4a1',900,226,'#9d3b16'));

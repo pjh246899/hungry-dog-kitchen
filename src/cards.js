@@ -44,7 +44,7 @@ Object.assign(HK.View.prototype,{
    this.rect(x,552,255,99,18,'#f6e9d0');stamp(sx,620,80,81,x+10,562,79);
    this.text(title,x+162,582,25);this.text(value,x+161,621,37,ink,900,139)
   }
-  const reset=()=>{this.clock.clear();this.waiter.reset();this.receipt=false};
+  const reset=()=>{this.clock.clear();this.receipt=false};
   const home=()=>{reset();g.home()},shop=()=>{home();g.shop=true};
   this.button('home',453,710,225,69,'回餐厅',home,'white',30);
   this.button('restart',720,710,235,69,'重新开始',()=>{reset();g.start(g.index,g.trial)},'gold',30);

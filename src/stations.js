@@ -1,7 +1,7 @@
-// 独立工位共用一套固定步长时钟。切换视野只改 page，不会暂停制作或重置原料。
+// 独立工位共用一套固定步长时钟。focus 只用于决定提示顺序和撤回目标。
 Object.assign(HK.Game.prototype,{
  initStations(){
-  this.clearCounters();this.page=this.trial?([3,2,1,0].find(p=>this.available(p))??0):0;this.slide=null;
+  this.clearCounters();this.focus=0;this.lastBoard=0;
   this.cans=this.trial?1:this.canUnlocked()?this.wallet.cans:0;this.canMode=false;this.awarded=0;this.used=0;this.bonus=null;
  },
  canUnlocked(){return !!this.wallet.best[3]},
@@ -10,11 +10,6 @@ Object.assign(HK.Game.prototype,{
   this.mix=[];this.layers=[];this.layerAt=-10;this.diceAt=-10;this.mixAt=-10;
  },
  available(p){return this.level.menu.some(k=>this.cfg.recipes[k].page===p)},
- go(p,swipe=false){
-  if(!this.active||!this.available(p))return this.notice('下个工位还没解锁');
-  if(p===this.page)return false;
-  this.slide=swipe?{from:this.page,at:this.t}:null;this.page=p;this.msg=null;this.emit('switch');return true;
- },
  notice(text){if(this.active)this.say(text,1.1);return false},
  // 每台设备单独占有一份食物。同时搅拌第二份和慢熬第一份不会串单。
  startTimer(name,f,sound='cook'){
@@ -27,7 +22,6 @@ Object.assign(HK.Game.prototype,{
    const a=this[k];if(!a||a.ready||this.t-a.start+1e-8<a.time)continue;
    a.ready=true;this.emit('ready',{machine:k});
   }
-  if(this.slide&&this.t-this.slide.at>.21)this.slide=null;
  },
  hasScent(d){
   const needs=this.needs(d);
@@ -59,8 +53,8 @@ Object.assign(HK.Game.prototype,{
  },
  dice(){
   if(!this.active)return false;
-  const f=this.produce;if(!f)return this.notice('先点左侧的食材');
-  if(f.cuts>=2)return this.notice('已切好，点右边的碗');
+  const f=this.produce;if(!f)return this.notice('先选蔬果或沙拉配料');
+  if(f.cuts>=2)return this.notice('已切好，点旁边的碗');
   f.cuts=this.gear.prep?2:f.cuts+1;this.diceAt=this.t;this.msg=null;this.emit('cut',{n:f.cuts});return true;
  },
  addProduce(){
@@ -108,7 +102,7 @@ Object.assign(HK.Game.prototype,{
  },
  boil(){
   if(!this.active||!this.unlockedFood('soup'))return false;
-  if(this.stock)return this.notice(this.stock.ready?'点砧板撕鸡丝':'鸡肉正在水煮');
+  if(this.stock)return this.notice(this.stock.ready?'点熟鸡肉撕丝':'鸡肉正在水煮');
   return this.startTimer('stock',{kind:'soup',id:++this.serial,tears:0});
  },
  tear(){
@@ -125,7 +119,7 @@ Object.assign(HK.Game.prototype,{
  },
  stew(){
   if(!this.active||!this.unlockedFood('soup'))return false;
-  if(this.simmer)return this.notice(this.simmer.ready?'点右侧餐碗盛汤':'鸡肉汤慢熬中');
+  if(this.simmer)return this.notice(this.simmer.ready?'点汤锅盛汤':'鸡肉汤慢熬中');
   if(!this.mixer?.ready)return this.notice('搅拌完成才能熬汤');
   this.startTimer('simmer',this.mixer);this.mixer=null;return true;
  },
@@ -135,7 +129,7 @@ Object.assign(HK.Game.prototype,{
   this.simmer=null;return true;
  },
  undoStation(){
-  if(this.page===1){
+  if(this.produce||this.mix.length){
    if(this.produce){if(this.produce.cuts)this.charge(this.produce);this.produce=null;}
    else if(this.mix.length){this.charge({kind:this.mixKind()});this.mix=[]}
    else return this.notice('先选中要丢弃的餐碗');

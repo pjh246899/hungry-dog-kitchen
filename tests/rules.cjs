@@ -104,7 +104,7 @@ const equipped=(keys,i=14)=>{const w=new HK.Wallet(null);w.unlocked=14;w.best.fi
  for(const [key]of HK.items)if(!['plate','can'].includes(key))assert(w.gear[key],'已买齐'+key);
 }
 console.log('PASS 15 levels, zero tips, timed rush, upgrades, shop, cans, funding curve');
-// 货架第一碗并不一定是急单。所有服务员均全架选单，手动选罐头也不中断派送。
+// 货架第一碗并不一定是急单。各档小火车均全架选单，手动选罐头也不中断派送。
 for(const extra of [[],['skilled'],['skilled','senior']]){
  const g=equipped(['waiter',...extra],1);g.advance(9);
  const [a,b]=g.seats;b.patience=3;g.canMode=true;
@@ -113,6 +113,11 @@ for(const extra of [[],['skilled'],['skilled','senior']]){
  g.advance(g.deliverTime()+g.returnTime());assert.equal(g.job.dog,a);assert.equal(g.job.food.kind,'chicken');
  g.advance(3);assert.equal(g.sales,18);assert.equal(g.paidIds.size,2)
 }
-console.log('PASS waiter ranks across slots and tiers');
+console.log('PASS train ranks across slots and tiers');
 const old=new HK.Wallet({getItem:()=>JSON.stringify({coins:33,unlocked:4,best:[3,3,1,2,1],gear:{waiter:true}})});
 assert.equal(old.unlocked,5);assert.equal(old.coins,33);assert(old.gear.waiter);
+
+// 仅有旧高级标记时也恢复低级能力，不回扣金币。
+const legacy=new HK.Wallet({getItem:()=>JSON.stringify({coins:28,gear:{senior:true}})});
+assert(legacy.gear.waiter&&legacy.gear.skilled&&legacy.gear.senior);
+assert.equal(legacy.coins,28);

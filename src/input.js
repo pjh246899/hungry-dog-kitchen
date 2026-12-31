@@ -50,16 +50,14 @@ HK.connect=function(canvas,v,redraw){
     else if(h?.id==='trash')g.discard();else g.selected=-1}
    redraw();return
   }
-  // 只在案台内识别横滑，滑动放手不触发食材或刀具。
-  if(from&&g.active&&from.y>=446&&Math.abs(x-from.x)>67&&Math.abs(x-from.x)>1.3*Math.abs(y-from.y)){
-   const p=g.page+Math.sign(from.x-x);if(p>=0&&p<4)g.go(p,true);redraw();return;
-  }
+  // 滑过岛台不触发落点。
+  if(from&&g.active&&from.y>=395&&Math.hypot(x-from.x,y-from.y)>70)return;
   if(h&&h.id===before&&!tm.opening){
    h.action();if((h.id==='board'||h.id==='dice')&&e.pointerType==='touch'&&a.enabled)navigator.vibrate?.(12);if(h.id.startsWith('slot'))a.play('select');
    tm.ripples.push({x,y,t:tm.time});redraw();
   }
  });
- window.addEventListener('keydown',e=>{if(g.active&&!e.repeat&&['ArrowLeft','ArrowRight'].includes(e.key)){const p=g.page+(e.key==='ArrowLeft'?-1:1);if(g.available(p)){g.go(p,true);redraw()}}
+ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!e.repeat){if(v.choosing)v.closeChefs();else if(v.mapOpen)v.closeMap();else g.pause(!g.paused);redraw()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){g.pause();start=null;v.drag=null;v.pressed=''}redraw()});
 };

@@ -2,7 +2,7 @@
 HK.items=[
  ['knife','一键切肉刀',1,20,'点一次砧板，自动切三段'],
  ['pan','快热煎锅',2,30,'牛肉 2.4 秒 · 鸡肉 2.1 秒'],
- ['waiter','初级服务员',4,60,'自动取餐，优先送给最急的一桌'],
+ ['waiter','送餐小火车',4,60,'自动装车 · 优先送给最急的一桌'],
  ['prep','蔬果切配器',5,40,'水果、沙拉配料只需切一次'],
  ['plate','青瓷餐盘',3,25,'出餐位 +1 · 仅可原价退一次'],
  ['can','耐心罐头',4,15,'补充 40% 耐心 · 上限 3 罐'],
@@ -10,10 +10,10 @@ HK.items=[
  ['nonstick','不粘锅底',7,50,'安全时间 +3 秒 · 三秒后移入保温位'],
  ['double','双灶煎锅',8,75,'煎肉台同时煎两份肉'],
  ['mixer','高速搅拌机',10,65,'鸡丝搅打 1.8 → 1 秒'],
- ['skilled','熟练服务员',11,85,'取送及返回 1.5 → 1.15 秒','waiter'],
+ ['skilled','快速小火车',11,85,'取送及返回 1.5 → 1.15 秒','waiter'],
  ['stockpot','高效汤锅',11,75,'慢熬 3.2 → 2 秒'],
  ['autoPlate','自动装盘机',12,120,'熟肉自动入碗 · 架满用保温位'],
- ['senior','高级服务员',13,140,'取送及返回 1.15 → 0.92 秒','skilled']
+ ['senior','特快小火车',13,140,'取送及返回 1.15 → 0.92 秒','skilled']
 ];
 Object.assign(HK.Wallet.prototype,{
  buy(i){
@@ -82,7 +82,7 @@ Object.assign(HK.Game.prototype,{
 // 使用原版画布、按钮和绘图方法。厨房热区保持在原来的坐标。
 Object.assign(HK.View.prototype,{
  heatHud(){
-  const {g,t,c}=this,p=g.panList().find(p=>g.heat(p))||g.panList().find(p=>p.ready),age=g.readyFor(p),h=g.heat(p);
+  const {g,t}=this;
   if(g.trial)return;
   this.panel(18,218,179,113,true,21);
   this.text('损耗 '+g.waste+' · 小费 '+g.tips,107,241,20,'#fff4cc',800,162);
@@ -91,24 +91,5 @@ Object.assign(HK.View.prototype,{
    this.text(g.level.goals[k],56+k*51,308,22,'#fff9cf');
   }
   if(g.lossText&&t-g.lossText.at<1.45)this.text('丢弃 −'+g.lossText.cost+' 币',1324,306,28,'#ad2915',850,210,'#fff6dd');
-  if(age<3)return;
-  if(g.page!==0){
-   this.button('heat',1110,295,323,62,'回煎锅 · '+g.panLabel(p),()=>g.go(0),'gold',25);return
-  }
-  if(!h)return;
-  // 双灶各自显示焦糊与火焰；灭火时另一个锅仍按原时钟工作。
-  const px=g.gear.double?(p===g.pan?720:940):807;
-  this.oval(px,629,80,50,'#271709c9');
-  if(h==='fire'){
-   for(let j=-2;j<=2;j++){
-    const x=px+j*27,y=654,z=90-12*Math.abs(j)+12*Math.sin(t*11+j);
-    for(const [scale,col]of [[1,'#f25421'],[.64,'#ffbd24'],[.36,'#fff19a']]){
-     const a=scale*z;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-53*scale,y-12,x-4,y-a*.6,x+8*Math.sin(t*7+j),y-a);
-     c.bezierCurveTo(x+14,y-a*.46,x+36*scale,y-7,x,y);this.fill(col)
-    }
-   }
-  }
-  if(h==='spray')for(let i=0;i<12;i++)this.oval(px+59*Math.sin(i*3+t),630+30*Math.cos(i+t*6),23,17,'#ffffffe0');
-  this.button('heat',805,692,233,53,h==='fire'?'使用灭火器':h==='spray'?'正在灭火':'丢弃 −'+Math.ceil(g.cfg.prices[p.kind]/4)+' 币',()=>g.clearPan(p),'gold',24);
  }
 });

@@ -94,7 +94,7 @@ Object.assign(HK.View.prototype,{
   // 沿手臂方向延续袖口下的布料，抬刀时袖子也会一直连到屏幕下沿。
   const sleeve=(sx,dx,dy,dir)=>{
    c.save();c.translate(dx,dy);c.transform(1,0,.78*dir,1,0,0);
-   c.drawImage(art,sx+27,sy+321,147,7,-5,0,205,189);c.restore()
+   c.drawImage(art,sx+27,sy+321,147,7,-5,0,205,430);c.restore()
   };
   this.at(left,y+breath+hit*3,-.24,()=>{
    sleeve(174,-438,257,-1);

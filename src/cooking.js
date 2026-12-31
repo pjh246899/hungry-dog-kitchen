@@ -33,9 +33,9 @@ Object.assign(HK.Game.prototype,{
  },
  panList(){return [this.pan,this.pan2].filter(Boolean)},
  freePan(){return !this.pan?'pan':this.gear.double&&!this.pan2?'pan2':null},
- cook(){
+ cook(preferred){
   if(!this.active)return false;
-  const key=this.freePan();
+  const key=preferred&&!this[preferred]&&(preferred==='pan'||preferred==='pan2'&&this.gear.double)?preferred:this.freePan();
   if(!key){this.say(this.panList().some(p=>p.ready)?'点熟肉或空碗装盘':'锅都在煎，先切下一份',.85);return false}
   if(!this.sliced()){this.say(this.board?.cutAt!=null?'正在切肉，稍等一下':this.board?'点砧板切成三段':'先取肉，再点一下砧板',.85);return false}
   this[key]=Object.assign(this.board,{start:this.t,ready:false});this.board=this.lastCut=null;
@@ -101,8 +101,8 @@ Object.assign(HK.Game.prototype,{
  discard(){
   if(!this.active)return false;
   if(this.selected>=0){this.charge(this.slots[this.selected]);this.slots[this.selected]=null;this.selected=-1;this.say('已清空选中的一碗',.8);return true}
-  if(this.page!==0)return this.undoStation();
   const burnt=this.panList().find(p=>this.burnt(p));if(burnt)return this.clearPan(burnt);
+  if((this.lastBoard===1||!this.board)&&(this.produce||this.mix.length))return this.undoStation();
   if(this.board){if(this.board.cuts)this.charge(this.board);this.board=this.lastCut=null;this.say('砧板已清空',.7);return true}
   this.say('先选中要丢弃的餐碗',1);return false;
  },
