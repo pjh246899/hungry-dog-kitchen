@@ -36,14 +36,9 @@ Object.assign(HK.View.prototype,{
  dismiss(){this.overlay=null;this.g.shop=false;this.closeChefs();this.product=0},
  enterShop(){this.dismiss();this.g.shop=true},
  foyer(){
-  const {g,c}=this,w=g.wallet;
-  if(this.overlay==='wallet'){
-   this.backdrop('accountStreet',()=>{
-    this.c.save();this.c.filter='blur(5px)';
-    this.c.drawImage(this.art.foyer,-26,-16,W+52,H+32);this.c.restore();
-    this.rect(0,0,W,H,0,'#fff1c839');
-   });
-  }else c.drawImage(this.art.foyer,0,0,W,H);
+  const g=this.g,w=g.wallet;
+  // 首页与开门过场共用原版场景，按钮绘制在动画之上。
+  this.title();
   if(g.shop||this.overlay==='wallet'){
    this.rect(0,0,W,H,0,'#40240835');
    return g.shop?this.storefront():this.accounts();
