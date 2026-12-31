@@ -78,8 +78,8 @@ Object.assign(HK.Game.prototype,{
  single(){return this.slots.filter(Boolean).length===1?this.slots.findIndex(Boolean):-1},
  select(i){
   if(!this.active||!this.slots[i])return false;
-  if(this.gear.waiter&&!this.trial){
-   const d=this.seats.filter(d=>d?.phase==='in'&&this.needs(d).includes(this.slots[i].kind)).sort((a,b)=>a.patience-b.patience)[0];
+  if(this.gear.waiter&&!this.trial&&!this.job){
+   const d=this.seats.filter(d=>d?.phase==='in'&&this.promised(d).length<2&&this.needs(d).includes(this.slots[i].kind)).sort((a,b)=>Number(!!a.eating)-Number(!!b.eating)||a.patience-b.patience)[0];
    if(d){this.canMode=false;this.selected=i;return this.serve(d.seat)}
   }
   this.canMode=false;this.selected=this.selected===i?-1:i;this.msg=null;return true;

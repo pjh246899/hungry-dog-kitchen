@@ -38,14 +38,15 @@ Object.assign(HK.Game.prototype,{
   const work=[this.simmer,this.mixer,this.stock].filter(Boolean);
   if(this.patty||this.layers.length)work.push({kind:'burger'});
   if(this.produce?.fruit)work.push(this.produce);
-  if(this.mix.length||this.produce&&!this.produce.fruit)work.push({kind:this.mix.includes('carrot')||this.produce?.kind==='carrot'?'salad':meals.find(k=>k==='salad'||k==='green')||'salad'});
+  if(this.mixReady())work.push({kind:this.mixKind()});
+  else if(this.mix.length||this.produce&&!this.produce.fruit)work.push({kind:this.mix.includes('carrot')||this.produce?.kind==='carrot'?'salad':meals.find(k=>k==='salad'||k==='green')||'salad'});
   return work;
  },
  plate(f,origin,prefer){
   if(!this.active)return false;
   const i=this.freeSlot(prefer);if(i<0)return this.notice('出餐台已满，先送一碗');
   this.slots[i]=f;this.plating={at:this.t,slot:i,food:f,origin};this.msg=null;
-  this.canMode=false;this.emit('take',{slot:i});return true;
+  this.emit('take',{slot:i});return true;
  },
  pickProduce(kind){
   const item=this.cfg.produce[kind];
@@ -65,6 +66,7 @@ Object.assign(HK.Game.prototype,{
  addProduce(){
   if(!this.active)return false;
   const f=this.produce;
+  if(this.mixReady()&&(!f||f.cuts<2))return this.finishMix();
   if(!f)return this.mix.length?this.finishMix():this.notice('选果蔬，再切两刀');
   if(f.cuts<2)return this.notice('还要切 '+(2-f.cuts)+' 刀');
   if(f.fruit){if(!this.plate(f,1190))return false}
@@ -72,8 +74,10 @@ Object.assign(HK.Game.prototype,{
   this.produce=null;return true;
  },
  mixKind(){return this.mix.includes('carrot')?'salad':'green'},
+ // 出餐只读取碗内配方。砧板上切好的原料可以留给下一碗。
+ mixReady(){return this.cfg.recipes[this.mixKind()].ingredients.every(k=>this.mix.includes(k))},
  finishMix(){
-  if(!this.active||this.produce)return false;
+  if(!this.active)return false;
   const kind=this.mixKind(),missing=this.cfg.recipes[kind].ingredients.filter(k=>!this.mix.includes(k));
   if(missing.length)return this.notice('沙拉还缺'+missing.map(k=>this.cfg.produce[k].name).join('和'));
   if(!this.plate({id:++this.serial,kind,ingredients:[...this.mix]},1190))return false;

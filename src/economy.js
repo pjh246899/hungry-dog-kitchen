@@ -7,6 +7,8 @@ HK.Wallet=class{
    if(d&&Number.isSafeInteger(d.coins)&&d.coins>=0){
     this.gear=d.gear||{};this.coins=d.coins;this.cans=Math.min(HK.config.rules.canLimit,Math.max(0,d.cans|0));this.unlocked=Math.min(14,Math.max(0,d.unlocked|0));
     this.best=this.best.map((_,i)=>Math.min(3,Math.max(0,d.best?.[i]|0)));
+    // 五关版末关通关后索引仍停在 4。只补开第六关，不重复发首通奖励。
+    if(d.best?.length===5&&this.best[4])this.unlocked=Math.max(this.unlocked,5);
    }
   }catch{this.volatile=true}
  }

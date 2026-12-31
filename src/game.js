@@ -23,6 +23,9 @@ HK.Game=class{
  for(const k of ['beef','chicken'])this.cfg.recipes[k]={...this.cfg.recipes[k],time:this.gear.pan?(k==='beef'?2.4:2.1):HK.config.recipes[k].time};
  Object.assign(this,{screen:'play',paused:false,trial,index,t:0,acc:0,done:0,lost:0,rating:this.r.rating,lossAt:-10,barkAt:-10,mistakes:0,earned:0,stars:0,next:0,serial:0,selected:-1,pan:null,pan2:null,board:null,cleanBowl:false,perfects:0,bestChain:0,chain:0,chainEnd:0,flash:null,plating:null,lastCut:null,
   seats:Array(this.cfg.levels[index].seats).fill(null),slots:Array(this.r.slots+(this.gear.plate?1:0)+(this.gear.nonstick?1:0)).fill(null),jobs:[],job:null,events:[],msg:null,fx:[],theft:null,stops:0,thefts:0});
+  // 额外出餐位在原木托盘内等分，手臂取餐与触点使用相同中心。
+  P.rack=Array.from(this.slots,(_,i)=>725+(i-(this.slots.length-1)/2)*396/this.slots.length);
+  P.pick=P.rack.map(x=>[x-48,435]);
   this.initStations();this.emit('open');this.admit();return true;
  }
  home(){if(this.screen==='play')this.cashOut(false);
@@ -80,13 +83,19 @@ HK.Game=class{
  }
  deliverTime(){return this.gear.senior?.58:this.gear.skilled?.73:this.r.deliver}
  returnTime(){return this.gear.senior?.34:this.gear.skilled?.42:this.r.returnTime}
- // 高级服务员自动认单，但仍只送完全匹配且有空位的餐。
+ // 单人空闲时检查所有碗，先照顾正在等餐的客人，再补桌边备用餐。
  autoServe(){
-  if(!this.gear.senior||this.canMode)return;
-  for(let i=0;i<this.slots.length;i++){
-   const f=this.slots[i];if(!f)continue;
-   const d=this.seats.filter(d=>this.accepts(d,f)).sort((a,b)=>a.patience-b.patience)[0];
-   if(d){this.selected=i;this.serve(d.seat)}
+  if(!this.active||!this.gear.waiter||this.job||this.jobs.length)return;
+  const guests=this.seats.filter(d=>d?.phase==='in'&&this.promised(d).length<2&&
+   !(this.theft?.actor===d&&this.theft.phase==='move'))
+   .sort((a,b)=>Number(!!a.eating)-Number(!!b.eating)||a.patience-b.patience||a.id-b.id);
+  for(const d of guests){
+   const needs=this.needs(d),i=this.slots.findIndex(f=>f&&needs.includes(f.kind));
+   if(i<0)continue;
+   const old=this.selected;this.selected=i;
+   const sent=this.serve(d.seat);
+   this.selected=this.slots[old]?old:-1;
+   if(sent)return;
   }
  }
  updateWaiter(){

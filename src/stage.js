@@ -22,7 +22,7 @@ Object.assign(HK.View.prototype,{
   const item=g.slots[g.selected<0?g.single():g.selected];
   for(const d of g.seats){
    if(!d||d.phase==='leave')continue;
-   const i=d.seat,x=P.seats[i],p=clock.pose(d),match=g.accepts(d,item);
+   const i=d.seat,x=P.seats[i],p=clock.pose(d),match=this.drag?.food.kind==='tin'?g.canFeed(d):g.accepts(d,item);
    if(d.phase==='in'){
     const hot=this.hit('dog'+i,x-w/2,8,w,332,()=>g.deliver(i));
     if(match||hot){this.oval(x,294,Math.min(147,w*.42),37,null,match?'#fff799':'#fffbe0',7);this.oval(x,294,Math.min(153,w*.44),43,null,'#ed9833',3)}
@@ -50,7 +50,7 @@ Object.assign(HK.View.prototype,{
   people.sort((a,b)=>a.y-b.y).forEach(o=>o.paint());
   g.seats.forEach((d,i)=>{
    if(d?.phase!=='in')return;
-   this.order(d,P.seats[i],g.accepts(d,item));
+   this.order(d,P.seats[i],this.drag?.food.kind==='tin'?g.canFeed(d):g.accepts(d,item));
    if(t-d.pleased<1.5)for(let j=0;j<3;j++){
     const u=(t-d.pleased-j*.18)/1.08;
     if(u<0||u>1)continue;
@@ -72,7 +72,7 @@ Object.assign(HK.View.prototype,{
   const y=5,h=ref?127:106,nameX=left+Math.max(12,41*w/330),barX=left+w*.255,barW=w*.427,stateX=left+w*.697,stateW=w*.285;
   this.shade(()=>this.rect(left,y,w,h,22,match?'#fff7ce':red?'#ffebe2':'#fffaf0',low?alarm:match?'#ffb01f':'#945326',red?4+5*pulse:match?5:3));
   c.beginPath();c.moveTo(x-10,y+h-1);c.lineTo(x,y+h+8);c.lineTo(x+10,y+h-1);this.fill(match?'#fff7ce':'#fffaf0');
-  const state=g.canMode&&match?'喂罐头':match?'送这里':pending.length?'配送中':d.spare?'待开吃':d.eating?'进食中':ref&&!d.left.length?'续餐':g.trial?'练习保护':Math.ceil(d.patience)+' 秒';
+  const state=(g.canMode||this.drag?.food.kind==='tin')&&match?'喂罐头':match?'送这里':pending.length?'配送中':d.spare?'待开吃':d.eating?'进食中':ref&&!d.left.length?'续餐':g.trial?'练习保护':Math.ceil(d.patience)+' 秒';
   this.text(d.name,nameX,y+22,small?20:23,'#674229',900,small?60:69);
   this.bar(barX,y+13,barW,16,d.patience/d.max,low?alarm:mood===1?'#cba832':'#4ea772');
   this.rect(stateX,y+5,stateW,33,16,match?'#166045':low?alarm:'#e2eed8');

@@ -27,7 +27,7 @@ Object.assign(HK.View.prototype,{
     if(critical)this.text('!',1169,365,19,'white');
    }
    this.img('tin',1192,396,59);this.text('×'+g.cans,1251,384,27,g.canMode||can?'#fff7cc':'#34250f');
-   this.text(urgent?'喂'+urgent.name:'罐头',1251,413,20,g.canMode||can?'#fff7cc':urgent?'#b42e12':'#66421e',900,67);
+   this.text(urgent?'喂'+urgent.name:g.canMode?'选客人':'可拖动',1251,413,20,g.canMode||can?'#fff7cc':urgent?'#b42e12':'#66421e',900,67);
   }
   const rm=this.hit('trash',1297,350,142,91,()=>g.discard());
   const word=g.selected>=0?'丢弃 −'+g.cost(g.slots[g.selected]):g.page===1&&g.produce?(g.produce.cuts?'丢弃 −'+g.cost(g.produce):'免费退料'):g.page===1&&g.mix.length?'丢弃 −3':g.page===0&&g.burnt()?'清锅':g.page===0&&g.board?(g.board.cuts?'丢弃 −'+g.cost(g.board):'免费退料'):'丢弃';
@@ -105,8 +105,9 @@ Object.assign(HK.View.prototype,{
   }
   const strike=Math.sin(sat(age/.19)*Math.PI);
   this.at(f&&f.cuts!==2?759+f.cuts*47:903,698+strike*42,-.18+.16*strike,()=>this.img('knife',-53,-117,162,0,0));
-  const bowl=this.zone('mix',1206,666,421,269,()=>g.addProduce());
-  const fruit=f?.fruit,stack=fruit?[]:g.mix;
+  const ready=g.mixReady(),extra=ready&&f?.cuts===2;
+  const bowl=this.zone('mix',1206,666,421,269,()=>ready?g.finishMix():g.addProduce());
+  const fruit=f?.fruit&&!ready,stack=fruit?[]:g.mix;
   this.shadow(1215,716,160,32,.6);this.img('bowl',1210,658,217);
   for(let j=0;j<stack.length;j++){
    const q=j===stack.length-1?ramp(t-g.mixAt,0,.21):1;
@@ -114,7 +115,9 @@ Object.assign(HK.View.prototype,{
   }
   let label=f?(fruit?'装水果':'加入沙拉'):stack.length?'完成沙拉':'装碗';
   if(stack.length&&!f&&!['broccoli','cubes'].every(k=>stack.includes(k)))label='还需添加食材';
-  this.tag(1211,771,281,label,bowl,25);
+  if(extra)this.button('addExtra',1206,755,340,54,f.fruit?'单独装水果':'加入胡萝卜',()=>g.addProduce(),'gold',23);
+  if(ready)this.tag(1211,extra?696:771,310,g.mixKind()==='green'?'出餐 · 无胡萝卜':'出餐 · 全料沙拉',true,24);
+  else this.tag(1211,771,281,label,bowl,25);
   const subtitle=fruit?a.name:stack.length?stack.map(k=>k==='cubes'?'牛肉':g.cfg.produce[k].name).join(' · '):fruitOnly?g.gear.prep?'每份水果点一次':'每份水果切两刀':'水果单装 · 沙拉混搭';
   this.text(subtitle,1210,551,23,'#62371a',800,375,'#fff0ce');
  },

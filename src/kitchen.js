@@ -43,7 +43,9 @@ Object.assign(HK.View.prototype,{
   for(let i=0;i<g.slots.length;i++){
    const x=P.rack[i],f=g.slots[i],selected=i===g.selected,held=wait.held&&wait.source===i;
    const queued=g.jobs.filter(j=>j.source===i&&j.food);
-   const hover=this.hit('slot'+i,x-63,347,126,100,()=>g.select(i));
+   const width=396/g.slots.length,scale=Math.min(1,width/121);
+   c.save();c.translate(x,399);c.scale(scale,scale);c.translate(-x,-399);
+   const hover=this.hit('slot'+i,x-width/2,347,width,100,()=>g.select(i));
    this.oval(x,399,57,39,selected?'#ffda58':'#c7864b',selected||f&&hover?'#fffbc2':'#e8ae64',4);
    if(!f&&!held&&!queued.length)this.paw(x,399,21,'#99572c');
    if(f){
@@ -54,6 +56,7 @@ Object.assign(HK.View.prototype,{
    }
    if(held)this.img(wait.held,x,437,78,.5,1);
    queued.forEach((j,n)=>this.img(j.food.kind,x+(held||f?34:0)-n*30,432,held||f?53:76,.5,1));
+   c.restore();
   }
   this.controls();
   this.drawCounter();

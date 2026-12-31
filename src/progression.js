@@ -2,7 +2,7 @@
 HK.items=[
  ['knife','一键切肉刀',1,20,'点一次砧板，自动切三段'],
  ['pan','快热煎锅',2,30,'牛肉 2.4 秒 · 鸡肉 2.1 秒'],
- ['waiter','初级服务员',4,60,'轻点成品，优先送给最急的一桌'],
+ ['waiter','初级服务员',4,60,'自动取餐，优先送给最急的一桌'],
  ['prep','蔬果切配器',5,40,'水果、沙拉配料只需切一次'],
  ['plate','青瓷餐盘',3,25,'出餐位 +1 · 仅可原价退一次'],
  ['can','耐心罐头',4,15,'补充 40% 耐心 · 上限 3 罐'],
@@ -13,7 +13,7 @@ HK.items=[
  ['skilled','熟练服务员',11,85,'取送及返回 1.5 → 1.15 秒','waiter'],
  ['stockpot','高效汤锅',11,75,'慢熬 3.2 → 2 秒'],
  ['autoPlate','自动装盘机',12,120,'熟肉自动入碗 · 架满用保温位'],
- ['senior','高级服务员',13,140,'自动认单取餐 · 优先最急顾客','skilled']
+ ['senior','高级服务员',13,140,'取送及返回 1.15 → 0.92 秒','skilled']
 ];
 Object.assign(HK.Wallet.prototype,{
  buy(i){
@@ -81,25 +81,6 @@ Object.assign(HK.Game.prototype,{
 });
 // 使用原版画布、按钮和绘图方法。厨房热区保持在原来的坐标。
 Object.assign(HK.View.prototype,{
- storefront(){
-  const {g}=this,w=g.wallet,e=w.gear,page=this.shopPage||0;
-  this.hits=[];this.rect(0,0,W,H,0,'#20170499');this.panel(185,41,1070,730,false,45);
-  this.text('设备商城',377,99,38);this.purse(690,70);
-  this.button('back',1110,99,170,57,'回餐厅',()=>{g.shop=false;g.index=w.unlocked},'sage');
-  const next=HK.items.filter(([k])=>!['plate','can'].includes(k)).find(([k])=>!e[k]);
-  HK.items.slice(page*7,page*7+7).forEach(([k,name,level,cost,desc,requires],n)=>{
-   const i=page*7+n,y=174+72*n,refund=k==='plate'&&e.plate&&!e.returned;
-   const locked=!w.best[level-1],full=k==='can'&&w.cans>=3,missing=requires&&!e[requires];
-   const ok=refund||!locked&&!full&&!e[k]&&!missing&&w.coins>=cost;
-   this.rect(221,y-30,997,63,18,n%2?'#ffedcd':'#fffaf0');
-   this.text(name+(k==='can'?' ×'+w.cans:''),350,y,24,'#573a23',850,218);
-   this.text(k==='plate'&&e.returned?'出餐位升级 · 已用过退回机会':desc,687,y,20,'#315e45',700,420);
-   const label=refund?'退回 +25':locked?cost+' 币 · 过第 '+level+' 关开放':missing?'需先买'+HK.items.find(x=>x[0]===requires)[1]:full?'已满':e[k]?'已装备':cost+' 币'+(ok?' 购买':' · 余额不足');
-   this.button('buy'+i,1054,y,262,51,label,()=>w.buy(i),ok?'gold':'white',20);
-  });
-  for(let p=0;p<2;p++)this.button('shop'+p,626+p*150,682,128,47,'第 '+(p+1)+' 页',()=>{this.shopPage=p},p===page?'gold':'white',21);
-  this.text(next?'推荐预留 '+next[3]+' 币购买'+next[1]+' · 设备永久生效':'全部效率设备已购齐',720,741,22,'#265a40')
- },
  heatHud(){
   const {g,t,c}=this,p=g.panList().find(p=>g.heat(p))||g.panList().find(p=>p.ready),age=g.readyFor(p),h=g.heat(p);
   if(g.trial)return;
