@@ -12,15 +12,15 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 main{width:100%;height:100%;display:grid;place-items:center;container-type:size}
 canvas{display:block;width:min(100vw,177.77778vh);aspect-ratio:16/9;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 5px 58px #13090588}
 @supports (width:1cqw){canvas{width:min(100cqw,177.77778cqh)}}
-#loading,#rotate{position:fixed;inset:0;text-align:center;place-content:center;background:#214535}
-#loading:not([hidden]){display:grid}#rotate{display:none}
-#rotate b{font-size:32px;margin-bottom:10px}
-@media(orientation:portrait){#rotate{display:grid}main{visibility:hidden}}
+#loading{position:fixed;inset:0;text-align:center;place-content:center;background:#214535}
+#loading:not([hidden]){display:grid}
+#tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);text-align:center;font:bold 15px system-ui,sans-serif;color:#fff5cf9e;pointer-events:none;display:none}
+@media(orientation:portrait){#tip{display:block}}
 </style></head>
 <body>
 <main><canvas width="1440" height="810" aria-label="饿狗厨房"></canvas></main>
 <div id="loading">正在准备开门营业…</div>
-<div id="rotate"><b>饿狗厨房</b>请将手机横过来，看看整间餐厅</div>
+<div id="tip">横屏或加宽窗口，画面会更大</div>
 <!-- packed -->
 <script src="src/config.js"></script>
 <script src="src/menu.js"></script>

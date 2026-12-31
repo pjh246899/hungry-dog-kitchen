@@ -11,11 +11,18 @@ HK.Game=class{
  start(index=this.index,trial=false){
   if(!Number.isInteger(index)||index<0||index>this.wallet.unlocked||!this.cfg.levels[index])return false;
   if(this.screen==='play')this.cashOut(false);
-  this.sales=this.tips=this.waste=this.bonusCoins=0;this.lossText=null;this.closed=false;this.paidIds=new Set();this.refillAt=[0,0,0];this.gear=trial?{knife:true,waiter:true}:{...this.wallet.gear};
-  this.cfg={...this.cfg,recipes:{...this.cfg.recipes}};
-  for(const k of ['beef','chicken'])this.cfg.recipes[k]={...this.cfg.recipes[k],time:this.gear.pan?(k==='beef'?2.4:2.1):HK.config.recipes[k].time};
-  Object.assign(this,{screen:'play',paused:false,trial,index,t:0,acc:0,done:0,lost:0,rating:this.r.rating,lossAt:-10,barkAt:-10,mistakes:0,earned:0,stars:0,next:0,serial:0,selected:-1,pan:null,board:null,cleanBowl:false,perfects:0,bestChain:0,chain:0,chainEnd:0,flash:null,plating:null,lastCut:null,
-   seats:Array(3).fill(null),slots:Array(this.r.slots).fill(null),jobs:[],job:null,events:[],msg:null,fx:[],theft:null,stops:0,thefts:0});
+ this.sales=this.tips=this.waste=this.bonusCoins=0;this.lossText=null;this.closed=false;this.paidIds=new Set();this.refillAt=Array(this.cfg.levels[index].seats).fill(0);this.gear={...this.wallet.gear};
+ // 试做桌也只展示已解锁内容，不再免费提供未购买的设备。
+ const source=this.cfg.levels[Math.min(this.wallet.unlocked,this.cfg.levels.length-1)],menu=source.menu;
+ const trialQueue=this.cfg.trial.queue.map(([dog,order,at])=>{const left=order.filter(k=>menu.includes(k));return [dog,left.length?left:[menu[menu.length-1]],at]});
+ HK.layout.forSeats(trial?this.cfg.trial.seats:this.cfg.levels[index].seats);
+ // 浏览器入口按路线长度设定出入场时间；默认配置仍用原有固定值。
+ const layoutTimes=this.cfg.rules.entryTimes?{exitTimes:P.exitTimes,entryTimes:P.enter.map(r=>.34+r.length/414)}:{};
+ this.cfg={...this.cfg,rules:{...this.cfg.rules,...layoutTimes},recipes:{...this.cfg.recipes},trial:{...this.cfg.trial,menu,queue:trialQueue}};
+ this.r=this.cfg.rules;
+ for(const k of ['beef','chicken'])this.cfg.recipes[k]={...this.cfg.recipes[k],time:this.gear.pan?(k==='beef'?2.4:2.1):HK.config.recipes[k].time};
+ Object.assign(this,{screen:'play',paused:false,trial,index,t:0,acc:0,done:0,lost:0,rating:this.r.rating,lossAt:-10,barkAt:-10,mistakes:0,earned:0,stars:0,next:0,serial:0,selected:-1,pan:null,pan2:null,board:null,cleanBowl:false,perfects:0,bestChain:0,chain:0,chainEnd:0,flash:null,plating:null,lastCut:null,
+  seats:Array(this.cfg.levels[index].seats).fill(null),slots:Array(this.r.slots+(this.gear.plate?1:0)+(this.gear.nonstick?1:0)).fill(null),jobs:[],job:null,events:[],msg:null,fx:[],theft:null,stops:0,thefts:0});
   this.initStations();this.emit('open');this.admit();return true;
  }
  home(){if(this.screen==='play')this.cashOut(false);
@@ -69,7 +76,18 @@ HK.Game=class{
  schedule(){
   if(this.job||!this.jobs.length)return;
   const j=this.jobs.shift();
-  this.job={...j,start:this.t,duration:j.type==='serve'?this.r.deliver:this.r.stop,delivered:false};
+  this.job={...j,start:this.t,duration:j.type==='serve'?this.deliverTime():this.r.stop,delivered:false};
+ }
+ deliverTime(){return this.gear.senior?.58:this.gear.skilled?.73:this.r.deliver}
+ returnTime(){return this.gear.senior?.34:this.gear.skilled?.42:this.r.returnTime}
+ // 高级服务员自动认单，但仍只送完全匹配且有空位的餐。
+ autoServe(){
+  if(!this.gear.senior||this.canMode)return;
+  for(let i=0;i<this.slots.length;i++){
+   const f=this.slots[i];if(!f)continue;
+   const d=this.seats.filter(d=>this.accepts(d,f)).sort((a,b)=>a.patience-b.patience)[0];
+   if(d){this.selected=i;this.serve(d.seat)}
+  }
  }
  updateWaiter(){
   this.schedule();const j=this.job;if(!j)return;
@@ -83,7 +101,7 @@ HK.Game=class{
     if(!this.pending(d).some(p=>p.valid))d.guard=0;
    }else if(j.type==='stop')this.float(d,'别急哦','#326753');
   }
-  if(age>=j.duration+this.r.returnTime){this.job=null;this.schedule()}
+  if(age>=j.duration+this.returnTime()){this.job=null;this.schedule()}
  }
  float(d,text,color='#306946'){this.fx.push({i:d.seat,text,color,start:this.t})}
  bite(d,food){
@@ -136,6 +154,7 @@ HK.Game=class{
   return null;
  }
  watchTheft(){
+  if(!this.level.theft)return;
   const ev=this.theft;
   if(ev){
    const {actor:a,target:b,food:f}=ev;
@@ -192,11 +211,13 @@ HK.Game=class{
   while(this.active&&this.acc+1e-9>=this.r.step){this.acc-=this.r.step;this.t+=this.r.step;this.tick()}
  }
  tick(){
+  // 第 14 关截止即结算，最后一刻已开吃的餐正常入账，不把未完成的桌算作超时。
+  if(this.level.duration&&this.t+1e-8>=this.level.duration){this.settle();return}
   if(this.chain&&this.t>this.chainEnd+1e-8)this.breakChain();
   this.fx=this.fx.filter(a=>this.t-a.start<1.1);
   if(this.msg&&this.msg.until<=this.t)this.msg=null;
-  if(this.pan&&!this.pan.ready&&this.t-this.pan.start+1e-8>=this.cfg.recipes[this.pan.kind].time){this.pan.ready=true;this.emit('ready')}
-  this.updateBlade();this.updateStations();this.updateWaiter();
+  this.updatePans();
+  this.updateBlade();this.updateStations();this.updateWaiter();this.autoServe();
   for(const d of this.seats){
    if(!d)continue;
    if(d.phase==='enter'){
@@ -217,7 +238,7 @@ HK.Game=class{
   if(!this.active)return;
   this.cashOut(true);
   this.screen='result';
-  this.selected=-1;this.slots.fill(null);this.pan=this.board=this.plating=this.job=this.theft=this.msg=null;
+  this.selected=-1;this.slots.fill(null);this.pan=this.pan2=this.board=this.plating=this.job=this.theft=this.msg=null;
   this.jobs=[];this.fx=[];this.canMode=false;this.clearCounters();this.emit('result',{stars:this.stars});
  }
 };

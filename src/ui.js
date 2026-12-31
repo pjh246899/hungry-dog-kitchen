@@ -13,6 +13,7 @@ Object.assign(HK.View.prototype,{
   this.panel(1216,16,210,52,false,26);this.text('钱包',1261,43,22);this.coin(1311,42,20);
   this.text(g.wallet.coins,1381,43,26,'#70401b',800,76);
   this.small('sound',1323,125,()=>this.audio.toggle());this.small('pause',1397,125,()=>g.pause());
+  if(g.level.duration){this.panel(540,126,360,52,true,24);this.text('烤肉节 · 剩余 '+Math.max(0,Math.ceil(g.level.duration-g.t))+' 秒',720,153,23,'#fffbe4',900,330)}
   this.shade(()=>this.rect(14,364,489,63,28,alert?'#b73928':'#224e3e','#ffedac',3));
   this.paw(47,395,17,'#ffdd90');this.text(this.tip(),274,396,26,'#fffbea',800,413);
   const glow=g.chain>1&&t-g.flash?.at<.62;
@@ -28,7 +29,7 @@ Object.assign(HK.View.prototype,{
  },
  modal(){
   if(this.g.screen==='result'&&this.g.stars>0&&!this.g.trial)return this.victory();
-  this.hits=[];const {g}=this,paused=g.paused,pass=g.stars>0,forward=!g.trial&&pass&&g.index<4;
+  this.hits=[];const {g}=this,paused=g.paused,pass=g.stars>0,forward=!g.trial&&pass&&g.index<g.cfg.levels.length-1;
   this.rect(0,0,W,H,0,'#1d1b14a1');
   this.panel(389,139,662,547,false,52);
   this.panel(535,105,370,83,true,42);

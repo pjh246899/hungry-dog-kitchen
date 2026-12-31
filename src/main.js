@@ -11,7 +11,7 @@
  if(globalThis.connectRecorder)globalThis.connectRecorder(sound);
  const v=new HK.View(c,art,g,tm,sound);let last=performance.now();
  function draw(){
-  tm.step(0);v.draw();sound.sync(g,document.hidden||innerWidth<innerHeight);
+  tm.step(0);v.draw();sound.sync(g,document.hidden);
   for(const e of g.events.splice(0))sound.play(e.type,e);
   globalThis.onKitchenPaint?.(canvas);
   const label=tm.opening?'开门中':g.screen==='home'?'开门营业':g.paused?'营业暂停':g.screen==='result'?(g.stars?'营业成功 · '+g.stars+'星 · '+(g.trial?'练习':('入账 '+(g.earned+g.bonusCoins)+' 币 · 点宝箱查看明细')):'未达目标'):v.tip();
@@ -21,15 +21,14 @@
  }
  function resumeDraw(){last=performance.now();draw()}
  function resize(){
-  if(innerWidth<innerHeight)g.pause();
   const r=canvas.getBoundingClientRect(),mult=Math.min(2,Math.max(1,devicePixelRatio||1));
   const unit=Math.max(1,Math.min(110,Math.round(r.width*mult/16)));
   canvas.width=unit*16;canvas.height=unit*9;
   c.setTransform(unit/90,0,0,unit/90,0,0);resumeDraw();
  }
  function advance(dt){
-  if(!document.hidden&&innerWidth>=innerHeight&&(g.active||g.screen==='home'||(g.screen==='result'&&g.stars>0&&!g.trial&&tm.rewardAge<1.65))){
-   // 前台偶尔的长帧只消化有限步数；切后台或转竖屏仍暂停。
+  if(!document.hidden&&(g.active||g.screen==='home'||(g.screen==='result'&&g.stars>0&&!g.trial&&tm.rewardAge<1.65))){
+   // 前台偶尔的长帧只消化有限步数；切后台仍暂停。
    tm.step(Math.min(.28,dt));
    draw();
   }

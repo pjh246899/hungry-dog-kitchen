@@ -7,7 +7,7 @@ HK.connect=function(canvas,v,redraw){
   return {x,y,h:v.locate(x,y)};
  };
  canvas.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||innerWidth<innerHeight||tm.opening)return;
+  if(!e.isPrimary||e.button!==0||tm.opening)return;
   e.preventDefault();start=point(e);if(start.h?.id.startsWith('slot'))start.food=g.slots[Number(start.h.id.slice(4))];if(start.h?.id!=='listen'&&start.h?.id!=='sound')a.unlock();v.pressed=start.h?.id||'';if(e.isTrusted)canvas.setPointerCapture?.(e.pointerId);
  });
  canvas.addEventListener('pointermove',e=>{
@@ -31,12 +31,12 @@ HK.connect=function(canvas,v,redraw){
   if(from&&g.active&&from.y>=446&&Math.abs(x-from.x)>67&&Math.abs(x-from.x)>1.3*Math.abs(y-from.y)){
    const p=g.page+Math.sign(from.x-x);if(p>=0&&p<4)g.go(p,true);redraw();return;
   }
-  if(h&&h.id===before&&innerWidth>=innerHeight&&!tm.opening){
+  if(h&&h.id===before&&!tm.opening){
    h.action();if((h.id==='board'||h.id==='dice')&&e.pointerType==='touch'&&a.enabled)navigator.vibrate?.(12);if(h.id.startsWith('slot'))a.play('select');
    tm.ripples.push({x,y,t:tm.time});redraw();
   }
  });
  window.addEventListener('keydown',e=>{if(g.active&&!e.repeat&&['ArrowLeft','ArrowRight'].includes(e.key)){const p=g.page+(e.key==='ArrowLeft'?-1:1);if(g.available(p)){g.go(p,true);redraw()}}
- if(e.key==='Escape'&&!e.repeat&&innerWidth>=innerHeight){g.pause(!g.paused);redraw()}});
+ if(e.key==='Escape'&&!e.repeat){g.pause(!g.paused);redraw()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){g.pause();start=null;v.drag=null;v.pressed=''}redraw()});
 };

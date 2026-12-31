@@ -66,10 +66,10 @@ HK.Sfx=class{
   if(!on)return;
   const hot=f=>f&&!f.ready,playing=g.active;
   // 忙碌时小幅渐进加速，避免突然换歌打乱顾客提示。
-  const busy=playing&&(g.seats.some(d=>d?.phase==='in'&&d.warn)||[g.pan,g.stock,g.simmer,g.mixer,g.patty].filter(hot).length>=2);
+  const busy=playing&&(g.seats.some(d=>d?.phase==='in'&&d.warn)||[...g.panList(),g.stock,g.simmer,g.mixer,g.patty].filter(hot).length>=2);
   this.bed('morning',this.music,g.screen==='home'?.36:0);
   this.bed('service',this.music,playing?.275:0,busy?1.065:1);
-  this.bed('sizzle',this.kitchen,playing&&(hot(g.pan)||hot(g.patty))?.21:0);
+  this.bed('sizzle',this.kitchen,playing&&(g.panList().some(hot)||hot(g.patty))?.21:0);
   this.bed('boil',this.kitchen,playing&&(hot(g.stock)||hot(g.simmer))?.23:0);
   this.bed('mixer',this.kitchen,playing&&hot(g.mixer)?.25:0,1.13);
  }
