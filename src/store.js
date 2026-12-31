@@ -5,7 +5,7 @@ Object.assign(HK.View.prototype,{
   const draw=(sx,sy,sw,sh,x,y,width)=>c.drawImage(this.art.shopArt,sx,sy,sw,sh,x,y,width,width*sh/sw);
   const icon=(i,x,y,width)=>{
    if([2,10,13].includes(i)){
-    this.trainModel(x,y+width*.19,width/164,[2,10,13].indexOf(i),0,'beef');return
+    this.trainModel(i===2?x:x-width*.15,y+width*.19,width/(i===2?164:247),[2,10,13].indexOf(i),0,'beef');return
    }
    if(i<6){
     const sx=[105,280,458,106,280,458][i],sy=i<3?231:478;
@@ -53,7 +53,7 @@ Object.assign(HK.View.prototype,{
   this.text(name,960,505,34,'#53301b',900,302);
   this.rect(1119,483,165,45,22,'#ecd09a');
   this.text(key==='can'?'库存 '+w.cans+' / 3':e[key]?'已装备':'永久升级',1201,506,23);
-  const effects=['手切两刀 → 点一下','煎制时间缩短约 20%','自动匹配订单 · 每趟 1.5 秒','切两次 → 切一次','可以多放一碗成品','拖给等待中的狗狗','切好后点锅下肉','给熟肉留出装盘时间','两口锅独立计时','更快完成鸡汤的第二步','保留自动送餐和急单优先','缩短最后一道熬煮工序','节省手动装盘操作','保留自动送餐和急单优先'];
+  const effects=['手切两刀 → 点一下','煎制时间缩短约 20%','自动匹配订单 · 每趟 1.5 秒','点蔬果自动切好收纳','可以多放一碗成品','拖给等待中的狗狗','配双灶可直接下锅','给熟肉留出装盘时间','有空锅时自动接料','撕好直接搅打并熬煮','优先急单 · 顺路送第二桌','容量翻倍并缩短熬煮时间','牛肉粒和肉饼单独留用','优先急单 · 顺路送第二桌'];
   this.text(key==='plate'&&e.returned?'出餐位 +1 · 已用过退回机会':desc,1042,559,25,'#52301b',800,512);
   this.text(effects[sel],1042,601,23,'#397056',800,512);
   const refund=key==='plate'&&e.plate&&!e.returned;

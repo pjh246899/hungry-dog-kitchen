@@ -1,12 +1,18 @@
 // 切配、加热、装盘三处各自保留对象。每一份肉从取出到进食始终使用同一个 id。
 Object.assign(HK.Game.prototype,{
  unlockedFood(k){return this.level.menu.includes(k)&&(k!=='chicken'||this.next>=(this.level.unlockChicken||0))},
- prep(k){
-  if(!this.active||!['beef','chicken'].includes(k)||!this.unlockedFood(k)){if(this.active)this.say('第 2 关开放鸡肉',1.2);return false}
-  if(this.board?.kind===k){this.say(this.sliced()?'点煎锅下肉':'点砧板切肉',.85);return false}
-  if(this.board?.cuts||this.board?.cutAt!=null){this.say('砧板还有肉，先下锅或点右侧退料',1.25);return false}
-  this.board={kind:k,id:++this.serial,cuts:0,placed:this.t};
-  // 自动切肉机省去点砧板，但仍由玩家决定何时下锅。
+ // 三种牛肉做法锁定同一份原料，切配与加热都在共用工位完成。
+ prep(k,use=null){
+  if(!this.active||!['beef','chicken'].includes(k)||!this.unlockedFood(k))return false;
+  if(this.produce?.cuts===2)this.storeCuts();
+  if(use&&(k!=='beef'||!['cubes','patty'].includes(use)||!this.uses(use==='cubes'?use:'burger')||this.processing(use)))return false;
+  // 刚拿起的普通牛肉也能改做肉饼或沙拉粒，不另取一份。
+  if(use&&this.board?.kind==='beef'&&!this.board.use){
+   this.board.use=use;this.emit('prep');return true;
+  }
+  if(this.produce||this.board)return this.notice(this.sliced()?'先让砧板上的肉下锅':'先切完砧板上的食材');
+  this.board={kind:k,use,id:++this.serial,cuts:0,placed:this.t};
+  // 自动切肉机省去点砧板，双灶有空位就接料。
   if(this.gear.auto)this.board.cutAt=Math.max(this.t,this.board.placed+.1);
   this.msg=null;this.emit('prep');return true;
  },
@@ -49,11 +55,17 @@ Object.assign(HK.Game.prototype,{
   for(const p of this.panList())if(!p.ready&&this.t-p.start+1e-8>=this.cfg.recipes[p.kind].time){p.ready=true;this.emit('ready')}
   for(const p of this.panList()){
    if(!p.ready||this.burnt(p))continue;
+   // 配方原料有独立的去处，永远不按普通牛排入碗。
+   if(p.use){
+    if(p.use==='cubes')this.bins.cubes+=2;
+    else this.patty=p;
+    this[p===this.pan?'pan':'pan2']=null;continue;
+   }
    // 自动装盘机立即入碗；不粘锅在三秒后把尚未取走的熟肉移入保温位。
-   if(this.gear.autoPlate)this.take(p);
+   if(this.gear.autoPlate){if(this.freeSlot()>=0)this.take(p)}
    else if(this.gear.nonstick&&this.readyFor(p)>=3&&this.slots.length>this.r.slots){
     const warm=this.slots.length-1;
-    if(!this.slots[warm]&&![this.job,...this.jobs].some(j=>j?.type==='serve'&&!j.delivered&&j.source===warm))this.take(p,warm)
+    if(!this.slots[warm]&&!this.shipments().some(j=>j?.type==='serve'&&!j.delivered&&j.source===warm))this.take(p,warm)
    }
   }
  },
@@ -66,7 +78,7 @@ Object.assign(HK.Game.prototype,{
  },
  take(p,destination){
   if(!p)p=this.panList().filter(p=>p.ready).sort((a,b)=>this.readyFor(b)-this.readyFor(a))[0];
-  if(p&&this.burnt(p))return this.clearPan(p);if(!this.active||!p?.ready)return false;
+  if(p&&this.burnt(p))return this.clearPan(p);if(!this.active||!p?.ready||p.use||!this.panList().includes(p))return false;
   const i=this.freeSlot(destination);
   if(i<0){this.say('出餐台已满，先送一碗');return false}
   const f=p;f.perfect=this.readyFor(p)<=this.r.perfect+.0001;
@@ -127,7 +139,7 @@ Object.assign(HK.Game.prototype,{
   const queue=dogs.flatMap(d=>this.needs(d));
   const future=this.level.queue.slice(this.next).flatMap(([k,order])=>[...order,...(this.cfg.cast[k].likes||[])]);
   const meals=queue.concat(future);
-  for(const food of [...this.slots,...this.panList(),this.board,...this.inProgress(meals)])if(food){
+  for(const food of [...this.slots,...this.panList(),this.board,...this.inProgress(meals)])if(food&&!food.use){
    const at=meals.indexOf(food.kind);if(at>=0)meals.splice(at,1);
   }
   return meals.length&&!this.unlockedFood(meals[0])?[]:meals.filter(k=>this.unlockedFood(k));

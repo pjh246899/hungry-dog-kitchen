@@ -38,11 +38,12 @@ Object.assign(HK.View.prototype,{
   },'surface');
   this.rail();
   const raw=['beef','chicken'].filter(k=>g.unlockedFood(k));
+  this.cabinet(p.start,p.meat,588,807);
   raw.forEach((k,i)=>{
    const y=588+i*220/raw.length;
-   this.ingredient('raw'+k,k==='beef'?'steak':'fillet',g.cfg.recipes[k].name,6,p.meat,y,y+220/raw.length,0,()=>g.prep(k))
+   this.drawer('raw'+k,k==='beef'?'steak':'fillet',g.cfg.recipes[k].name,p.start,p.meat,y,y+220/raw.length,0,()=>g.prep(k))
   });
-  this.boardZone(false,p.meat,p.meatOnly?960:p.board);
+  this.boardZone(!!g.produce,p.meat,p.board);
   if(p.meatOnly){
    // 前两关与肉类专场：空余板面显示当前步骤，不增加新按钮。
    const z=g.board?g.sliced()?2:1:g.panList().length?3:0;
@@ -60,7 +61,7 @@ Object.assign(HK.View.prototype,{
   const first=p.panStart,count=g.gear.double?2:1,pw=(p.panEnd-first)/count;
   for(let i=0;i<count;i++)this.fryZone(i?'pan2':'pan',first+pw*i,first+pw*(i+1));
   const ready=g.panList().some(a=>a.ready&&!g.burnt(a));
-  const bowl=this.zone('bowl',p.panEnd,996,401,575,0,()=>g.setBowl(),ready);
+  const bowl=this.zone('bowl',p.panEnd,p.bowlEnd,401,575,0,()=>g.setBowl(),ready);
   this.fit('bowl',bowl.x,bowl.y+6,Math.min(172,bowl.w-9),107);
   if(!g.cleanBowl)this.fit('bowl',bowl.x,bowl.y-9,Math.min(172,bowl.w-9),107);
   this.caption(bowl,ready?'装盘':g.gear.autoPlate?'自动装盘':g.cleanBowl?'碗已就位':'备碗');
@@ -74,7 +75,10 @@ Object.assign(HK.View.prototype,{
   this.fit('range',x,y,width,143);
   if(a){
    const time=g.cfg.recipes[a.kind].time,q=sat((t-a.start)/time),age=g.readyFor(a);
-   this.strips(a.kind,2,x,y-18,Math.min(width*.49,95),ramp(q,.15,.95),true);
+   if(a.use==='patty'){
+    this.fit('patty',x,y-16,width*.51,78);
+    this.alpha(q,()=>this.fit('grilled',x,y-16,width*.51,78))
+   }else this.strips(a.kind,2,x,y-18,Math.min(width*.49,95),ramp(q,.15,.95),true);
    this.timer(z,{...a,time});
    if(done&&!h&&g.index>=2&&!g.trial)this.bar(x-w*.36,526,w*.72,10,1-age/g.burnAfter(),age>3?'#fa5023':'#73e887');
    if(h)this.oval(x,y-13,width*.29,26,'#271709b0');
@@ -83,7 +87,7 @@ Object.assign(HK.View.prototype,{
     for(const [v,col]of [[1,'#fa5015'],[.7,'#ffa122'],[.4,'#fff6b6']])this.oval(x+j*15,y+5-size*v,17*v,size*v,col,null,1,.17*Math.cos(j+t*8))
    }
    if(h==='spray')for(let i=0;i<9;i++)this.oval(x+36*Math.sin(i*6+t),y+23*Math.cos(i+t*6),17,15,'#ffffffe0');
-   const name=h==='trash'?'丢弃 −'+g.cost(a):done?g.panLabel(a):g.cfg.recipes[a.kind].name+' '+(time*(1-q)).toFixed(1)+'s';
+   const name=h==='trash'?'丢弃 −'+g.cost(a):done?g.panLabel(a):(a.use==='patty'?'肉饼':a.use?'肉粒':g.cfg.recipes[a.kind].name)+' '+(time*(1-q)).toFixed(1)+'s';
    this.caption(z,name,h||age>3)
   }else this.caption(z,g.sliced()?'点锅下肉':(g.gear.pan?'快热煎锅':'煎锅')+(g.gear.double?key==='pan'?' ①':' ②':''))
  },

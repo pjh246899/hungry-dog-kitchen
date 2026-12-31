@@ -32,7 +32,7 @@ Object.assign(HK.View.prototype,{
     }else if(d.eating){
      this.shadow(bx,by-1,46,12);this.img(d.eating.food.kind,bx,by,72,.5,1);
      this.bar(x-70,324,140,10,(t-d.eating.start)/d.eat,'#ffc843');
-    }else if(!(g.job?.dog===d&&!g.job.delivered&&t-g.job.start>g.job.duration*.82)){
+    }else if(!(g.pending(d).some(j=>t-j.start>j.duration-.12))){
      this.shadow(bx,by,42,10);this.img('bowl',bx,by,61,.5,1);
     }
     if(d.spare){const sx=P.spare(i)[0];this.img(d.spare.kind,sx,318,54,.5,1);this.text('备',sx,262,20,'#fff',800,33,'#583210')}

@@ -8,7 +8,7 @@ Object.assign(HK.View.prototype,{
   // 餐厅评分独立于三星目标，扣分后在原位强调，避免挡住后方的顾客。
   const hit=t-g.lossAt<1.65;
   this.rect(18,154,179,52,23,hit?'#ab321b':'#344c38','#ffe2a1',3);
-  this.text(g.trial?'练习保护':'评分',g.trial?107:64,180,24,'#ffe9b3',850,142);
+  this.text(g.trial?'练习保护':'评分',g.trial?107:64,180,24,'#ffe9b3',800,142);
   if(!g.trial)this.text(String(g.rating),147,180,hit?33:29,'#fffdeb',900,76);
   this.panel(1216,16,210,52,false,26);this.text('钱包',1261,43,22);this.coin(1311,42,20);
   this.text(g.wallet.coins,1381,43,26,'#70401b',800,76);
@@ -22,11 +22,11 @@ Object.assign(HK.View.prototype,{
    this.text(tip.slice(0,len),1324,len===tip.length?233:213,22,'#fffbea',800,192);
    this.text(tip.slice(len),1324,251,22,'#fffbea',800,192)
   }else{
-   this.paw(435,369,18,'#ffde92');this.text(tip,738,370,27,'#fff9dd',850,540,'#6e361d')
+   this.paw(435,369,18,'#ffde92');this.text(tip,738,370,27,'#fff9dd',800,540,'#6e361d')
   }
   const glow=g.chain>1&&t-g.flash?.at<.62;
   this.rect(1006,505,184,65,21,glow?'#99441a':'#60371f','#ffe19f',3);
-  this.text(g.chain?'连送 ×'+g.chain+'   '+Math.max(0,g.chainEnd-t).toFixed(1)+'s':'连送加小费',1098,528,22,'#ffefb5',850,166);
+  this.text(g.chain?'连送 ×'+g.chain+'   '+Math.max(0,g.chainEnd-t).toFixed(1)+'s':'连送加小费',1098,528,22,'#ffefb5',800,166);
   this.bar(1024,550,148,9,g.chain?(g.chainEnd-t)/g.level.comboTime:0,'#ffd032');
   if(g.flash&&g.flash.n>1&&t-g.flash.at<1){
    const u=t-g.flash.at;

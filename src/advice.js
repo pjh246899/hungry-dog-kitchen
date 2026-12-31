@@ -2,7 +2,7 @@
 Object.assign(HK.Game.prototype,{
  recipeName(k){const r=this.cfg.recipes[k];return r.long||r.name},
  nextGarden(){
-  if(this.mix.includes('carrot'))return 'salad';
+  if(this.mix.includes('carrot')||!this.unlockedFood('green'))return 'salad';
   const orders=this.seats.filter(d=>d&&d.phase!=='leave').sort((a,b)=>this.level.safe?a.id-b.id:a.patience-b.patience).flatMap(d=>this.needs(d));
   for(const f of this.slots)if(f&&orders.includes(f.kind))orders.splice(orders.indexOf(f.kind),1);
   return orders.find(k=>k==='salad'||k==='green')||'green';
@@ -51,49 +51,40 @@ Object.assign(HK.Game.prototype,{
     return here('slot'+spare,'餐架已满，可选第 '+(spare+1)+' 碗丢弃');
    }
   }
-  const steps=[];
-  const add=(page,key,msg)=>steps.push(pick(page,key,msg));
-  if(this.simmer?.ready)add(3,'ladle','点汤锅盛汤');
-  if(this.mixer?.ready&&!this.simmer)add(3,'stew','点汤锅，开始慢熬');
-  if(this.stock?.ready){
-   if(this.stock.tears<2)add(3,'tear','点熟鸡肉撕丝，还差 '+(2-this.stock.tears)+' 次');
-   else if(!this.mixer)add(3,'puree','点搅拌机打碎鸡丝');
-  }
-  if(this.board&&!this.sliced()&&this.board.cutAt==null)add(0,'board',this.gear.knife?'点一次，自动切三段':this.board.cuts?'再切一刀':'点砧板两次，切成三段');
-  if(this.board&&this.sliced()&&this.freePan())add(0,this.freePan()||'pan','切好了，点煎锅下肉');
-  if(this.patty||this.layers.length){
+  const f=this.produce;
+  if(this.board&&!this.sliced()&&this.board.cutAt==null)return pick(0,'board',this.gear.knife?'点砧板，一键切配':this.board.cuts?'再切一刀':'点砧板两次，切成三段');
+  if(this.sliced()&&this.freePan()&&!this.gear.double)return pick(0,this.freePan(),'点煎锅下肉');
+  if(f&&f.cuts<2&&!this.gear.prep)return pick(1,'dice','切'+this.cfg.produce[f.kind].name+'，还差 '+(2-f.cuts)+' 刀');
+  if(this.simmer?.ready&&this.soupDemand()>0)return pick(3,'ladle','点汤锅盛一碗');
+  if(this.mixer?.ready&&!this.simmer)return pick(3,'stew','点下层汤锅慢熬');
+  if(this.stock?.tears===1)return pick(3,'tear','再撕一次熟鸡胸');
+  if(this.stock?.tears===2&&!this.mixer)return pick(3,'puree','点中层搅拌机');
+  if(this.patty||this.layers.length||this.processing('patty')){
    const layer=this.cfg.layers[this.layers.length];
-   if(!layer)add(2,'pack','点完成的汉堡装盘');
-   else if(layer[0]!=='grilled'||this.patty?.ready)add(2,layer[0],'点'+layer[1]+'，叠第 '+(this.layers.length+1)+' 层');
+   if(!layer)return pick(2,'pack','点汉堡装盘');
+   if(layer[0]!=='grilled'||this.patty)return pick(2,layer[0],'放'+layer[1]+'，叠第 '+(this.layers.length+1)+' 层');
   }
-  if(this.mixReady()&&(this.mixKind()==='salad'||this.nextGarden()==='green'))add(1,'mix','点沙拉碗出餐，砧板食材会保留');
-  else if(this.mixReady()&&this.produce?.cuts===2)add(1,'addExtra',this.produce.fruit?'单独装水果':'点加胡萝卜');
-  else if(this.produce){
-   const f=this.produce;
-   if(f.cuts<2)add(1,'dice','点砧板切'+this.cfg.produce[f.kind].name+'，还差 '+(this.gear.prep?1:2-f.cuts)+' 刀');
-   else add(1,'mix',f.fruit?'点装盘碗装水果':'点沙拉碗加入配料');
-  }else if(this.mix.length){
-   const need=this.cfg.recipes[this.nextGarden()].ingredients.find(k=>!this.mix.includes(k));
-   if(need)add(1,need,'还要加'+this.cfg.produce[need].name);
-   else add(1,'mix','配齐了，点沙拉碗出餐');
-  }
-  const current=steps.find(x=>x.page===this.focus);
-  if(current)return current;
-  // 短暂落刀时在当前台提示下一步，避免半秒内先引导切台又跳回煎锅。
-  if(this.focus===0&&this.board?.cutAt!=null&&!this.sliced()&&!this.panList().length)
-   return here('wait','正在切肉 · 切好后点煎锅');
-  if(steps.length)return steps[0];
-  for(const k of this.todo()){
+  const free=!this.board&&!f;
+  const next=this.todo();
+  if(this.mix.length||this.processing('cubes'))next.unshift(this.nextGarden());
+  for(const k of next){
    const rec=this.cfg.recipes[k];
-   if(rec.page===0&&!this.board)return pick(0,'raw'+k,(this.panList().length?'锅里在煎，先切下一份':this.serial?'下一份，点左边的':'点左边的')+rec.name);
-   if(rec.page===1&&!this.produce&&!this.mix.length)return pick(1,rec.ingredients?'cubes':k,rec.ingredients?'点熟牛肉，切成牛肉粒':'点'+rec.name+'，切好装碗');
-   if(k==='burger'&&!this.patty&&!this.layers.length)return pick(2,'patty','点生肉饼开始煎制');
-   if(k==='soup'&&!this.stock)return pick(3,'boil','点煮鸡锅，先煮鸡胸肉');
+   if(rec.page===0&&free)return pick(0,'raw'+k,'点左边的'+rec.name);
+   if(rec.ingredients){
+    const missing=rec.ingredients.filter(a=>!this.mix.includes(a));
+    if(!missing.length)return pick(1,'mix','点沙拉碗出餐');
+    for(const a of missing){
+     if(this.bins[a])return pick(1,a,'取一份'+this.cfg.produce[a].name+'入碗');
+     if(free&&!this.processing(a))return pick(1,a,a==='cubes'?'点煎肉粒，共用牛肉和煎锅':'点'+this.cfg.produce[a].name+'备料')
+    }
+   }
+   if(this.cfg.produce[k]&&(this.bins[k]||free))return pick(1,k,this.bins[k]?'点'+rec.name+'取一份装盘':'点'+rec.name+'切好存盒');
+   if(k==='burger'&&free&&!this.patty&&!this.layers.length&&!this.processing('patty'))return pick(2,'patty','点煎肉饼，共用煎锅');
+   if(k==='soup'&&!this.stock)return pick(3,'tear','点左上角的熟鸡胸撕丝');
   }
-  if(this.board&&!this.sliced())return pick(0,'wait','正在切肉 · 切好后点煎锅');
-  if(this.panList().length)return pick(0,'wait',this.cleanBowl?'等火候条变绿，点碗装盘':'趁热锅，点装盘碗提前备碗');
-  if(this.patty)return pick(2,'wait','等肉饼煎熟，再点锅');
-  if(this.stock||this.mixer||this.simmer)return pick(3,'wait','设备运转中，可以同时备菜');
+  if(this.board||f)return here('wait',this.sliced()?'等待空锅':'正在切配');
+  if(this.panList().length)return here('wait','正在煎制，可以同时备菜');
+  if(this.stock||this.mixer||this.simmer&&!this.simmer.ready)return here('wait','汤柜工作中，可以同时备菜');
   if(this.slots.some(f=>f&&this.seats.some(d=>d?.phase==='enter'&&this.needs(d).includes(f.kind))))return here('wait','新客正在入座，稍后送餐');
   if(this.gear.waiter&&this.slots.some(f=>f&&this.seats.some(d=>d?.phase==='in'&&this.needs(d).includes(f.kind))))return here('wait','小火车自动送餐中');
   if(this.slots.some(Boolean))return here('end','暂时没人要这份，可选中丢弃');
