@@ -60,6 +60,6 @@ HK.connect=function(canvas,v,redraw){
   }
  });
  window.addEventListener('keydown',e=>{if(g.active&&!e.repeat&&['ArrowLeft','ArrowRight'].includes(e.key)){const p=g.page+(e.key==='ArrowLeft'?-1:1);if(g.available(p)){g.go(p,true);redraw()}}
- if(e.key==='Escape'&&!e.repeat){g.pause(!g.paused);redraw()}});
+ if(e.key==='Escape'&&!e.repeat){if(v.mapOpen)v.closeMap();else g.pause(!g.paused);redraw()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){g.pause();start=null;v.drag=null;v.pressed=''}redraw()});
 };

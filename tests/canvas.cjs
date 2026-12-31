@@ -2,7 +2,7 @@
 const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require('fs'),vm=require('vm');
 for(const [,f] of fs.readFileSync('index.html','utf8').matchAll(/<script src="([^"]+)"/g))if(!f.endsWith('/main.js'))vm.runInThisContext(fs.readFileSync(f,'utf8'));
 (async()=>{
- const art={};await Promise.all(HK.assets.map(async k=>art[k]=await loadImage('assets/'+k+'.webp')));
+ const art={};await Promise.all(HK.assets.map(async k=>art[k]=await loadImage(HK.assetPath(k))));
  const handlers={},canvas=createCanvas(960,540),ctx=canvas.getContext('2d');
  const attach=(k,f)=>handlers[k]=f;
  Object.assign(global,{window:{addEventListener:attach},document:{addEventListener:attach,createElement:()=>createCanvas(960,540)},innerWidth:960,innerHeight:540});
