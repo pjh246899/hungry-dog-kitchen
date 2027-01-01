@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>饿狗厨房 · V1.4.0</title>
+<title>饿狗厨房 · V1.4.1</title>
 <style>
 /* 以宽高限制同一个比例，安全区也参与计算。 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -120,7 +120,7 @@ HK.config={
  // 单字母表示一份菜。* 使用当前可选的水果，切双份时连续出同一味；cB 给可可续一份牛肉。
  // 依次是名称、并发桌数、基础耐心、首批到店间隔、订单、连送秒数、提示、特殊规则。
  const data=[
-  ['第一次营业',1,45,0,'B B B B',14,'手切两刀，拖进煎锅',{targets:[20,30,40]}],
+  ['第一次营业',1,45,0,'B B B B',14,'手切两刀，点肉或拖入锅',{targets:[20,30,40]}],
   ['两桌轮换',2,45,4.5,'C B C B',12,'熟肉可直送，也可先装碗',{targets:[18,28,36]}],
   ['鲜切水果',2,44,3.5,'F B K C G',11,'切好自动装碗，直接拖给狗狗',{targets:[18,24,30]}],
   ['荤素双拼',2,45,4,'BF C BK CG B',10,'两份可分开送，留意备用位',{targets:[30,42,54]}],
@@ -647,7 +647,7 @@ Object.assign(HK.Game.prototype,{
  prep(k){
   if(!this.active||!['beef','chicken'].includes(k)||!this.unlockedFood(k)){if(this.active)this.say('第 2 关开放鸡肉',1.2);return false}
 
-  if(this.board?.kind===k){this.say(this.sliced()?'把切好的肉拖进锅里':'点砧板切肉',.85);return false}
+  if(this.board?.kind===k){this.say(this.sliced()?'点切好的肉，或拖进空锅':'点砧板切肉',.85);return false}
   if(this.board?.cuts||this.board?.cutAt!=null){this.say('砧板还有肉，先下锅或拖至屏幕底部',1.25);return false}
   if(this.coldCuts[k]){
    this.board=this.coldCuts[k];this.coldCuts[k]=null;
@@ -659,10 +659,18 @@ Object.assign(HK.Game.prototype,{
   this.msg=null;this.emit('prep');return true;
  },
  sliced(){const f=this.board;return !!f?.sliced},
+ // 下刀和下锅是两个独立动作，只有点到已经切好的肉才自动选空锅。
+ tapMeatBoard(){
+  if(!this.active)return false;
+  if(!this.sliced())return this.cut();
+  const key=this.freePan();
+  if(!key)return this.notice('锅正忙，肉留在案板上');
+  return this.cook(key);
+ },
  cut(){
   if(!this.active)return false;
   if(!this.board){this.say('先点左边的食材',.8);return false}
-  if(this.sliced()){this.say(this.freePan()?'切好了，拖入空锅':'煎锅正忙，先装盘',.85);return false}
+  if(this.sliced()){this.say(this.freePan()?'切好了，点肉或拖入空锅':'煎锅正忙，先装盘',.85);return false}
   if(this.board.cutAt!=null)return false;
   if(!this.gear.knife){
    const f=this.board;f.cuts++;if(f.cuts===2)this.finishSlice(f);this.lastCut={at:this.t,n:f.cuts,id:f.id};this.emit('cut',{n:f.cuts,id:f.id,meat:true});this.msg=null;return true
@@ -1904,7 +1912,7 @@ Object.assign(HK.View.prototype,{
   const flight=veg&&glassKeys.map(k=>this.fruitInFlight(k)).find(f=>f&&g.t<f.at);
   const f=veg?g.produce||flight?.food:g.board;
   const id=veg?'vegBoard':'board',x=cx-32,moving=f&&this.drag?.food===f;
-  this.zone(id,cx-144,560,288,207,()=>veg?g.dice():g.cut());
+  this.zone(id,cx-144,560,288,207,()=>veg?g.dice():g.tapMeatBoard());
   const at=veg?(flight?.food===f&&flight?flight.cutAt:g.diceAt):f&&g.lastCut?.id===f.id?g.lastCut.at:-9;
   const age=f?.cuts?g.t-at:9;
   if(f&&(!moving||this.drag.type==='slice'))this.meatPortions(f,x,667,147,age);
@@ -1932,8 +1940,8 @@ Object.assign(HK.View.prototype,{
  },
  grill(key,x){
   const {g}=this,p=g[key],hot=p&&g.heat(p),good=p?.ready&&!hot;
-  // 空锅不接收点击下料。切肉只允许从砧板拖入，满锅不会转投另一口。
-  this.zone(key,x-68,418,136,130,()=>p?(p.ready&&!g.burnt(p)?g.intoBowl(p):g.collect(p)):g.notice(g.sliced()?'按住切好的肉，拖入锅里':'先在砧板上切肉'),good);
+  // 空锅不接收点击下料。点案板可自动选空锅，拖拽则只投到指定锅。
+  this.zone(key,x-68,418,136,130,()=>p?(p.ready&&!g.burnt(p)?g.intoBowl(p):g.collect(p)):g.notice(g.sliced()?'点切好的肉，或拖进空锅':'先在砧板上切肉'),good);
   if(!p)return;
   const seconds=g.cfg.recipes[p.kind].time,since=Math.max(0,g.t-p.start),q=sat(since/seconds),age=g.readyFor(p);
   if(this.drag?.food!==p){
@@ -2271,8 +2279,8 @@ Object.assign(HK.Game.prototype,{
   const b=this.board,v=this.produce;
   if(b){
    if(!b.sliced)return b.cutAt!=null?step('','正在切肉'):step('board',b.cuts?'再切一刀':this.gear.knife?'点砧板切肉':'点砧板切两刀');
-   if(b.twin&&free)return step(free,this.splitNeeded(b.kind)?'拖肉入锅，两份同时煎':'拖肉入锅，另一份冷藏');
-   return step(free||'',free?'拖肉入锅':'锅正忙，肉可留在砧板上');
+   if(b.twin&&free)return step('board',this.splitNeeded(b.kind)?'点肉下锅，两份同时煎':'点肉下锅，另一份冷藏');
+   return step(free?'board':'',free?'点肉下锅，或拖入空锅':'锅正忙，肉可留在砧板上');
   }
   if(v?.autoAt!=null)return step('','自动切配中');
   if(v&&v.cuts<2)return step('vegBoard','点蔬果板切'+this.cfg.produce[v.kind].name);
@@ -2502,6 +2510,8 @@ HK.connect=function(canvas,v,redraw){
   }
   if(e.isTrusted)canvas.setPointerCapture?.(e.pointerId);
   if(g.active){
+   // 保留按下时的状态，避免长按跨过自动刀完成时刻，误触下锅。
+   if(id==='board'){s.board=g.board;s.wasSliced=g.sliced()}
    s.carry=v.carryFor(id);g.held=s.carry?.food||null;
    // 只给冷柜取料多留轻点余量，切菜划刀、送餐和真实拖放保留原灵敏度。
    if(e.pointerType==='touch'&&['source','chilled'].includes(s.carry?.type)){
@@ -2543,6 +2553,7 @@ HK.connect=function(canvas,v,redraw){
   if(g.active&&s.carry&&drag){
    v.drop(s.carry,h?.id,x,y);
   }else if(h&&h.id===id&&!tm.opening&&(!g.active||dist<65)){
+   if(id==='board'&&(s.board!==g.board||s.wasSliced!==g.sliced())){redraw();return}
    h.action();if(['board','vegBoard'].includes(id)&&e.pointerType==='touch'&&a.enabled)navigator.vibrate?.(12);
    if(id.startsWith('slot'))a.play('select');
    if(g.screen==='home'&&!v.mapOpen)tm.ripples.push({x,y,t:tm.time});
@@ -2749,7 +2760,7 @@ HK.items=[
  ['prep','蔬果切配器',5,145,'水果、沙拉配料只需切一次'],
  ['plate','青瓷餐盘',3,85,'出餐位 +1 · 仅可原价退一次'],
  ['can','耐心罐头',4,15,'补充 40% 耐心 · 上限 3 罐'],
- ['auto','自动切肉机',7,240,'选肉后自动切好 · 由玩家拖入锅中','knife'],
+ ['auto','自动切肉机',7,240,'选肉后自动切好 · 点肉或拖入锅','knife'],
  ['nonstick','不粘锅底',8,225,'煎糊和起火时间各延后 3 秒'],
  ['double','双灶煎锅',10,295,'煎肉台同时煎两份肉'],
  ['mixer','高速搅拌机',11,245,'搅打只需 1 秒，每锅可分 2 碗'],
@@ -2763,7 +2774,7 @@ HK.items=[
  ['doubleOven','双份烤箱',9,235,'一次烤好 2 片肉饼'],
  ['quadOven','四份烤箱',21,640,'两层同烤 4 片，熟肉饼可分次取','doubleOven'],
  ['burgerArm','汉堡机械手',17,595,'出炉自动组装，两个盘位空了就补','doubleOven'],
- ['twinSteak','双份切肉刀',12,315,'一刀切两份，拖入双锅，多的留在冷柜','double']
+ ['twinSteak','双份切肉刀',12,315,'切两份，点肉下锅，多的留在冷柜','double']
 ];
 Object.assign(HK.Wallet.prototype,{
  buy(i){
@@ -4575,7 +4586,7 @@ Object.assign(HK.Game.prototype,{
   this[key]=Object.assign(f,{start:this.t,ready:false});
   this.msg=null;this.emit('cook',{kind:f.kind});
  },
- // 玩家一次拖动先落在指定锅，余份按需求进另一口空锅，或冷藏到对应原料格。
+ // 点击选空锅，拖动选指定锅，余份按需求进另一口空锅，或冷藏到对应原料格。
  startBatch(f,key){
   const second=f.twin,split=!!second&&this.splitNeeded(f.kind);
   delete f.twin;
@@ -5263,7 +5274,7 @@ Object.assign(HK.View.prototype,{
  function recipeFor(g){
   const a=g.gear,meat=a.auto?'放上砧板自动切':a.knife?'点一次砧板':'点两次砧板';
   const veg=a.autoPrep?'蔬果板自动切':a.prep?'点一次蔬果板':'点两次蔬果板';
-  const meatSteps=k=>[['raw',k==='chicken'?'取出鸡肉':'取出牛肉'],['chop',meat],['fry','切好拖入锅'],['serve','煎熟拖给狗狗']];
+  const meatSteps=k=>[['raw',k==='chicken'?'取出鸡肉':'取出牛肉'],['chop',meat],['fry','点肉或拖入锅'],['serve','煎熟拖给狗狗']];
   const menus={
    1:['香煎牛排','beef',meatSteps('beef'),'点熟肉装碗，点玻璃碗直送，也可拖到备餐架'],
    2:['嫩煎鸡肉','chicken',meatSteps('chicken')],
