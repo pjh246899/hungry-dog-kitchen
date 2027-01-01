@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>饿狗厨房 · V1.3.3</title>
+<title>饿狗厨房 · V1.4.0</title>
 <style>
 /* 以宽高限制同一个比例，安全区也参与计算。 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -61,8 +61,8 @@ HK.config={
  // 立绘、趴台动作和档案统一使用这一组编号，首次登场关卡也是档案的解锁条件。
  cast:{
   mai:{name:'麦麦',breed:'golden',type:'金毛寻回犬',art:0,day:1,patience:35,eat:3.8,trait:'跑起来，项圈上的小铃铛就会响。'},
-  tong:{name:'铜豆',breed:'lab',type:'黑色拉布拉多',art:1,day:2,patience:31,eat:3.5,trait:'闻到鸡肉香，就把红领巾往前凑。'},
-  bu:{name:'布丁',breed:'terrier',type:'小梗犬',art:2,day:3,patience:32,eat:4,trait:'听见切水果的声音就歪头。'},
+  tong:{name:'铜豆',breed:'lab',type:'黑色拉布拉多',art:1,day:1,patience:31,eat:3.5,trait:'闻到鸡肉香，就把红领巾往前凑。'},
+  bu:{name:'布丁',breed:'terrier',type:'小梗犬',art:2,day:1,patience:32,eat:4,trait:'听见切水果的声音就歪头。'},
   ju:{name:'橘子',breed:'bulldog',type:'英国斗牛犬',art:3,day:5,patience:30,eat:2.4,trait:'表情很认真，吃饱了才肯走。'},
   bao:{name:'包子',breed:'corgi',type:'柯基犬',art:4,day:7,patience:30,eat:3,trait:'两只大耳朵能听见烤箱响。'},
   ke:{name:'可可',breed:'french',type:'法国斗牛犬',art:5,day:13,patience:32,eat:1.9,trait:'最爱加餐，吃完鸡肉还要牛排。',likes:['beef']}
@@ -97,8 +97,8 @@ HK.config={
  // 每一关先开工位，再从操作路径反推可出的菜。限时烤肉节只开肉类冷柜。
  const routes={
   beef:['beef','board','pan'],chicken:['chicken','board','pan'],
-  berry:['berry','board','fruit'],kiwi:['kiwi','board','fruit'],guava:['guava','board','fruit'],
-  green:['beef','board','pan','broccoli','mix'],salad:['beef','board','pan','broccoli','carrot','mix'],
+  berry:['berry','vegBoard','fruit'],kiwi:['kiwi','vegBoard','fruit'],guava:['guava','vegBoard','fruit'],
+  green:['beef','board','pan','vegBoard','broccoli','mix'],salad:['beef','board','pan','vegBoard','broccoli','carrot','mix'],
   burger:['patty','grilled','bun','leaf','tomato','cap','pack'],soup:['chicken','soup','puree']
  };
  HK.recipeRoutes=routes;
@@ -107,7 +107,7 @@ HK.config={
   const open=['board','pan','beef'];
   if(day>=2)open.push('chicken');
   if(!barbecue){
-   if(day>=3)open.push('berry','kiwi','guava','fruit');
+   if(day>=3)open.push('vegBoard','berry','kiwi','guava','fruit');
    if(day>=5)open.push('broccoli','mix');
    if(day>=6)open.push('carrot');
    if(day>=7)open.push('patty','grilled','bun','leaf','tomato','cap','pack');
@@ -129,7 +129,7 @@ HK.config={
   ['汉堡出炉',2,48,5,'H B* H CH C*',10,'烤肉饼时先铺面包和蔬菜'],
   ['三桌齐开',3,50,5,'B* S L* CC H B*',9,'一份现用，一份留给下一桌'],
   ['双份加餐',3,54,4.5,'BB *H BH H CF B*',9,'两份牛排可分两次送'],
-  ['第一碗汤',2,52,5,'T C* T BK TC',10,'煮熟撕丝，搅打后再慢熬'],
+  ['第一碗汤',2,52,5,'T C* T BK TC',10,'煮熟拖入搅拌机，再倒回锅里慢熬'],
   ['一锅多碗',3,57,5,'T* BT S HT B* C',9,'熬汤时备菜，出汤可直送'],
   ['四桌午市',4,62,4.5,'S HT BL C HH ** H',9,'先送急单，余餐放上架'],
   ['五桌续餐',5,70,4.5,'cB SH K TC H SB HT',9,'可可先吃鸡肉，再吃牛肉'],
@@ -328,10 +328,10 @@ HK.Game=class{
  this.r=this.cfg.rules;
  for(const k of ['beef','chicken'])this.cfg.recipes[k]={...this.cfg.recipes[k],time:this.gear.pan?(k==='beef'?2.4:2.1):HK.config.recipes[k].time};
  Object.assign(this,{screen:'play',paused:false,trial,index,t:0,acc:0,done:0,lost:0,rating:this.r.rating,lossAt:-10,barkAt:-10,mistakes:0,earned:0,stars:0,next:0,serial:0,selected:-1,pan:null,pan2:null,board:null,cleanBowl:false,perfects:0,bestChain:0,chain:0,chainEnd:0,flash:null,plating:null,lastCut:null,
-  seats:Array(count).fill(null),slots:Array(this.r.slots+(this.gear.plate?1:0)+(this.gear.nonstick?1:0)).fill(null),jobs:[],job:null,events:[],msg:null,fx:[],theft:null,stops:0,thefts:0});
+  seats:Array(count).fill(null),slots:Array(this.r.slots+(this.gear.plate?1:0)).fill(null),jobs:[],job:null,events:[],msg:null,fx:[],theft:null,stops:0,thefts:0});
   // 承接旧存档三个配送等级。轨道和餐架使用相同的取餐坐标。
   if(this.gear.senior||this.gear.skilled)this.gear.waiter=true;
-  P.rack=Array.from(this.slots,(_,i)=>1000+(i+.5)*430/this.slots.length);
+  P.rack=Array.from(this.slots,(_,i)=>HK.rackSpot(i,this.slots.length)[0]);
   this.initStations();this.admit();this.initOil();
   // 教学、设备展示使用独立时钟，正式计时与烹饪同时开始。
   this.expired=false;this.bill=this.level.queue.map(([,order,,extra])=>extra?[...order,'beef']:order.slice());
@@ -357,7 +357,9 @@ HK.Game=class{
    }
    const card={...this.cfg.cast[key],refill,steals:refill};
    const max=this.level.patience||Math.round(card.patience*this.level.pace);
-   this.seats[i]={...card,eat:this.trial?card.eat:this.index<3?2:3,patience:max,key,id:++this.next,seat:i,phase:'enter',entry:this.r.entryTimes?.[i]??this.r.enter,since:this.t,max,order:order.slice(),left:order.slice(),sat:0,target:card.refill?this.r.satiety:0,eating:null,spare:null,attempts:0,paid:false,warn:false,guard:0};
+   // 新手关保持同一时间一单，四次来访用四把椅子，订单和耐心不变。
+   const chair=!this.trial&&this.index===0?[1,3,0,4][this.next]:undefined;
+   this.seats[i]={...card,chair,eat:this.trial?card.eat:this.index<3?2:3,patience:max,key,id:++this.next,seat:i,phase:'enter',entry:this.r.entryTimes?.[i]??this.r.enter,since:this.t,max,order:order.slice(),left:order.slice(),sat:0,target:card.refill?this.r.satiety:0,eating:null,spare:null,attempts:0,paid:false,warn:false,guard:0};
   }
  }
  pending(d){return [this.job,...this.jobs].filter(j=>j?.type==='serve'&&!j.delivered&&j.dog===d)}
@@ -402,7 +404,7 @@ HK.Game=class{
   this.schedule();return true;
  }
  // 每班车共用发车和返程时钟。多节车厢各自持有餐品、接收者与退回餐位。
- // 保持所有任务都在 job / jobs 中，原来的餐架、保温位、超时和防抢食判定仍能锁住每一份。
+ // 保持所有任务都在 job / jobs 中，原来的餐架、超时和防抢食判定仍能锁住每一份。
  trainCapacity(){return this.gear?.senior?3:this.gear?.skilled?2:1}
  trainLoads(){
   if(this.job?.type!=='serve')return [];
@@ -644,9 +646,9 @@ Object.assign(HK.Game.prototype,{
  unlockedFood(k){return this.level.menu.includes(k)&&(k!=='chicken'||this.next>=(this.level.unlockChicken||0))},
  prep(k){
   if(!this.active||!['beef','chicken'].includes(k)||!this.unlockedFood(k)){if(this.active)this.say('第 2 关开放鸡肉',1.2);return false}
-  if(this.produce)return this.notice('先处理砧板上的蔬果');
+
   if(this.board?.kind===k){this.say(this.sliced()?'把切好的肉拖进锅里':'点砧板切肉',.85);return false}
-  if(this.board?.cuts||this.board?.cutAt!=null){this.say('砧板还有肉，先下锅或拖到垃圾桶',1.25);return false}
+  if(this.board?.cuts||this.board?.cutAt!=null){this.say('砧板还有肉，先下锅或拖至屏幕底部',1.25);return false}
   if(this.coldCuts[k]){
    this.board=this.coldCuts[k];this.coldCuts[k]=null;
    this.lastCut=null;this.msg=null;this.emit('prep');return true;
@@ -660,7 +662,7 @@ Object.assign(HK.Game.prototype,{
  cut(){
   if(!this.active)return false;
   if(!this.board){this.say('先点左边的食材',.8);return false}
-  if(this.sliced()){this.say(this.freePan()?'切好了，拖入空锅':'两个锅都在用，先装盘',.85);return false}
+  if(this.sliced()){this.say(this.freePan()?'切好了，拖入空锅':'煎锅正忙，先装盘',.85);return false}
   if(this.board.cutAt!=null)return false;
   if(!this.gear.knife){
    const f=this.board;f.cuts++;if(f.cuts===2)this.finishSlice(f);this.lastCut={at:this.t,n:f.cuts,id:f.id};this.emit('cut',{n:f.cuts,id:f.id,meat:true});this.msg=null;return true
@@ -682,7 +684,7 @@ Object.assign(HK.Game.prototype,{
  cook(preferred){
   if(!this.active)return false;
   // 严格按落点投放，绝不换锅，也不因拖偏丢料。
-  if(!['pan','pan2'].includes(preferred))return false;
+  if(!['pan','pan2'].includes(preferred)||preferred==='pan2'&&!this.gear.double)return false;
   if(this[preferred])return this.notice('这口锅正忙，肉留在砧板上');
   if(!this.gear.double&&this.panList().length)return this.notice('先把熟肉装盘，升级双灶后可同时煎');
   const key=preferred;
@@ -698,7 +700,7 @@ Object.assign(HK.Game.prototype,{
   for(const p of this.panList())if(!p.ready&&this.t-p.start+1e-8>=this.cfg.recipes[p.kind].time){p.ready=true;this.emit('ready')}
   for(const p of this.panList()){
    if(!p.ready||this.burnt(p)||this.held===p)continue;
-   // 自动装盘机立即入碗；不粘锅在三秒后把尚未取走的熟肉移入保温位。
+   // 装盘机只处理刚出锅的肉。不粘锅仅延长安全时间。
    // 已经配好蔬菜的碗优先补熟肉，其余的双份沙拉牛肉可留在小碗备用。
    const target=this.gear.autoPlate&&this.glassTarget(p);
    if(target&&this.glasses[target].items.length&&this.intoBowl(p,target))continue;
@@ -708,10 +710,6 @@ Object.assign(HK.Game.prototype,{
    }
    if(this.gear.autoPlate&&(this.freeSlot()>=0||p.kind==='beef'&&this.wantsMix()))this.collect(p);
    else if(target)this.intoBowl(p,target); // 备餐架满时仍能放入空玻璃碗。
-   else if(this.gear.nonstick&&this.readyFor(p)>=3&&this.slots.length>this.r.slots){
-    const warm=this.slots.length-1;
-    if(!this.slots[warm]&&![this.job,...this.jobs].some(j=>j?.type==='serve'&&!j.delivered&&j.source===warm))this.collect(p,warm)
-   }
   }
  },
  setBowl(){
@@ -884,7 +882,7 @@ Object.assign(HK.Game.prototype,{
  },
  pickProduce(kind){
   if(kind==='cubes')return this.notice('牛肉切好煎熟，再拖入玻璃碗');
-  if(this.board)return this.notice('先处理砧板上的肉');
+
   const item=this.cfg.produce[kind];
   if(!this.active||!item)return false;
   if(!this.unlockedFood(item.fruit?kind:kind==='carrot'?'salad':'green'))return this.notice('这关不用'+item.name);
@@ -929,27 +927,21 @@ Object.assign(HK.Game.prototype,{
  boil(chilled=null){
   if(!this.active||!this.unlockedFood('soup'))return false;
   if(this.simmer||this.mixer)return this.notice('先完成这一份鸡汤');
-  if(this.stock)return this.notice(this.stock.ready?'点熟鸡肉撕丝':'鸡肉正在水煮');
+  if(this.stock)return this.notice(this.stock.ready?'拖熟鸡肉到搅拌机':'鸡肉正在水煮');
   // 冷柜已有切好的鸡肉时，拖去煮汤沿用原份编号，汤锅忙时不扣原料。
   if(chilled&&chilled!==this.coldCuts.chicken)return false;
   if(chilled)this.coldCuts.chicken=null;
-  return this.startTimer('stock',{kind:'soup',id:chilled?.id??++this.serial,tears:0});
- },
- tear(){
-  if(!this.active)return false;
-  if(!this.stock?.ready)return this.notice('先把鸡胸肉煮熟');
-  if(this.stock.tears===2)return this.notice('撕好了，点搅拌机');
-  this.stock.tears++;this.stock.tearAt=this.t;this.msg=null;this.emit('tear');return true;
+  return this.startTimer('stock',{kind:'soup',id:chilled?.id??++this.serial});
  },
  puree(){
   if(!this.active||!this.unlockedFood('soup'))return false;
-  if(this.mixer)return this.notice(this.mixer.ready?'点浓汤机慢熬':'正在搅拌鸡丝');
-  if(this.stock?.tears!==2)return this.notice('先把熟鸡肉撕成丝');
+  if(this.mixer)return this.notice(this.mixer.ready?'点浓汤机慢熬':'正在搅拌鸡肉');
+  if(!this.stock?.ready)return this.notice('先把鸡肉煮熟');
   this.startTimer('mixer',this.stock,'blend');this.stock=null;return true;
  },
  stew(){
   if(!this.active||!this.unlockedFood('soup'))return false;
-  if(this.simmer)return this.notice(this.simmer.ready?'点浓汤机盛汤':'鸡肉汤慢熬中');
+  if(this.simmer||this.stock)return this.notice(this.simmer?.ready?'点浓汤机盛汤':'鸡肉汤慢熬中');
   if(!this.mixer?.ready)return this.notice('搅拌完成才能熬汤');
   this.startTimer('simmer',this.mixer);this.mixer=null;return true;
  },
@@ -1377,7 +1369,7 @@ class View extends HK.Paint{
    else if(g.t<.25&&!g.introduced)this.alpha(1-g.t/.25,()=>this.rect(0,0,W,H,0,'#fff1ca'));
   }
 
-  if(this.drag&&g.active)this.drawCarry(this.drag);
+  if(this.drag&&g.active){this.discardBand(this.drag);this.drawCarry(this.drag)}
   for(const r of this.clock.ripples){
    const p=sat((this.t-r.t)/.41);this.alpha((1-p)*.92,()=>this.oval(r.x,r.y,13+p*34,13+p*34,null,'#fff4af',5));
   }
@@ -1472,60 +1464,55 @@ Object.assign(HK.View.prototype,{
 <script>// V0.9：逻辑坐标沿用 1440 × 810。顾客、餐车和触控共享这六个落点。
 const chairs=[239,444,629,824,1028,1215];
 const places=[[],[2],[1,4],[1,2,4],[0,2,3,5],[0,1,2,3,4],[0,1,2,3,4,5]];
-const seatX=(g,i)=>chairs[places[g.level.seats][i]];
+const seatX=(g,i)=>chairs[g.seats[i]?.chair??places[g.level.seats][i]];
 const gold='#ffe19a',milk='#fff8db',ink='#61371b',pine='#19543a';
 Object.assign(HK.View.prototype,{
  // 顾客和工位固定，冷柜和设备按本局配单缓存。
  counterArt(){
-  this.backdrop('restaurant-'+this.layout.code,()=>{
-   this.paintCounter();
-   // 大招牌留出动态关卡名和订单气泡的位置。
-   this.text('饿狗厨房',720,32,43,'#ffd780',950,347,'#5a270f');
-   this.text('饿狗厨房',720,29,43,'#fff4ce',950,347,'#643010');
-  },'kitchenCache');
+  this.backdrop('restaurant-'+this.layout.code,()=>this.paintCounter(),'kitchenCache');
  },
  stage(){
   const {g}=this;
-  if(this.layout?.queue!==g.level.queue)this.layout=HK.counterLayout(g);
+  if(this.layout?.queue!==g.level.queue||this.layout.double!==!!g.gear.double||this.layout.capacity!==g.slots.length)this.layout=HK.counterLayout(g);
   this.stockKeys=this.layout.keys;
   this.hint=g.suggestion();
-  this.counterArt();this.topLine();
+  this.counterArt();
   for(const d of g.seats)if(d)this.customer(d);
-  this.drawTrain();this.station();this.statusLine();this.oilUI();this.passBadge();
+  this.drawTrain();this.station();this.topLine();this.statusLine();this.oilUI();this.passBadge();
  },
  topLine(){
-  const {g,t}=this;
-  const name=g.trial==='upgrades'?'全道具试做':g.trial==='table'?'六狗试做 · 满级厨房':g.trial?'菜品练习':'第'+(g.index+1)+'关 · '+g.level.name;
-  this.text((!g.trial&&(g.wallet.practice!=null||g.wallet.demo)?'试玩 · ':'')+name,720,65,21,'#fff2c4',850,342,'#653315');
-  this.rim(116,35,206,51,26,'milk');
-  this.chefBadge(40,35,21);
-  this.text(g.trial?'出餐 '+g.done+' / '+g.level.goal:'净收 '+g.earned+' / '+(g.level.goals.find(x=>x>g.earned)||g.level.goals[2]),137,36,23,ink,850,141);
-  if(!g.trial){
-   this.rim(297,35,135,49,25,'jade');
-   this.text('评分 '+g.rating,297,36,22,t-g.lossAt<1.4?'#ffb584':milk,850,111);
-   for(let i=0;i<3;i++)this.star(390+i*38,34,15,g.earned>=g.level.goals[i]&&(i<2||g.fedTables()===g.level.queue.length));
-  }
-  this.rim(1157,35,157,50,25,'milk');this.coin(1106,34,20);
-  this.text(g.wallet.coins,1174,35,25,ink,900,96);
-  this.small('sound',1298,39,()=>this.audio.toggle());this.small('pause',1386,39,()=>g.pause());
+  const {g,t,c}=this;
+  this.small('sound',50,44,()=>this.audio.toggle());this.small('pause',130,44,()=>g.pause());
   if(g.level.duration){
    const remaining=Math.max(0,Math.ceil(g.level.duration-g.t-1e-8)),urgent=remaining<=10;
-   const since=g.t%1,scale=urgent?1+.06*Math.sin(Math.PI*since):1;
-   this.at(1005,36,0,()=>{
-    this.rim(0,0,128,53,26,'jade');
-    if(urgent)this.rect(-57,-20,114,40,20,this.v(-20,40,'#c9552d','#902813'));
-    this.oval(-36,0,11,11,null,urgent?milk:gold,2.3);
-    this.line([[-36,-7],[-36,0],[-31,3]],urgent?milk:gold,2);
-    this.text(Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'),13,1,26,milk,900,76);
-   },scale);
+   this.at(720,42,0,()=>{
+    this.shade(()=>this.rect(-77,-22,154,44,22,this.v(-22,44,...(urgent?['#c44123','#822211']:['#73401d','#442411'])),'#ffdd97',2.5),4,6);
+    this.oval(-52,0,12,12,null,gold,2.5);
+    this.line([[-52,-7],[-52,0],[-46,3]],gold,2.5);
+    this.text(String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0'),15,1,28,milk,900,91);
+   },urgent?1+.05*Math.sin(Math.PI*(g.t%1)):1);
   }
-  if(g.canUnlocked()&&g.cans){
-   this.rim(1365,121,120,56,26,g.canMode?'coin':'milk');this.fit('tin',1341,118,51,51);
-   this.text('×'+g.cans,1393,122,24,ink,800,43);this.hit('can',1302,89,128,72,()=>g.chooseCan());
+  const current=g.trial?g.done:g.earned,goal=g.trial?g.level.goal:g.level.goals.find(x=>x>current)||g.level.goals[2];
+  const progress=sat(current/goal),dx=1288+102*progress;
+  this.rim(1280,30,279,42,21,'milk');
+  if(g.trial)this.paw(1164,30,16,pine);else this.coin(1164,29,15);
+  this.text(current+' / '+goal,1226,31,21,ink,850,91);
+  this.rect(1276,20,127,20,10,this.v(20,20,'#6e3613','#cc8042'),'#b26b20',1.6);
+  this.rect(1277,21,Math.max(12,125*progress),18,9,this.v(21,18,'#fffbc0','#ffc62a','#ed770d'),'#ffdb66',1);
+  // 同一只金毛的头部图层沿金币进度前进，以颈部为轴轻轻左右摇晃。
+  const wag=Math.sin(g.t*3.8);
+  this.at(dx+wag*3,33,.18*wag,()=>{
+   const {head}=this.dog.parts(0,true);
+   c.drawImage(head,0,0,head.width,328,-22,-21,44,34);
+  });
+  if(g.canUnlocked()){
+   this.rim(1368,82,100,45,15,g.canMode?'coin':'milk');
+   this.fit('tin',1345,81,40,38);this.text('×'+g.cans,1391,83,22,ink,850,38);
+   this.hit('can',1315,54,109,61,()=>g.chooseCan());
   }
-  if(g.chain&&t<g.chainEnd){
-   this.badge(78,99,'连送 ×'+g.chain,129);
-   this.bar(25,117,106,8,(g.chainEnd-t)/g.level.comboTime,'#368847')
+  if(g.chain&&g.t<g.chainEnd){
+   this.badge(248,36,'连送 ×'+g.chain,118);
+   this.bar(199,56,98,7,(g.chainEnd-g.t)/g.level.comboTime,'#368847');
   }
  },
  // 每只狗的脖颈、前腿和爪垫分别落在靠近台面的固定骨点。狗头沿自己的颈根转动。
@@ -1557,7 +1544,10 @@ Object.assign(HK.View.prototype,{
   c.restore();
   if(!gone){
    this.hit('dog'+i,x-92,79,184,195,()=>g.deliver(i));
-   this.alpha(ramp(u,.38,.94),()=>this.ticket(d,x,match,threat));
+   // 右侧最后一桌的气泡移到狗狗身旁，和鱼油、罐头的触控范围分开。
+   const side=x>1180;
+   if(side)this.hit('dog'+i,1290,122,146,97,()=>g.deliver(i));
+   this.alpha(ramp(u,.38,.94),()=>this.at(side?132:0,side?49:0,0,()=>this.ticket(d,x,match,threat)));
    // 进食时碗落在台上，狗低头咀嚼。玻璃碗使用已送达快照，不读取正在准备的下一份餐。
    const meal=(f,x,y,w,h)=>{
     this.shadow(x,y+h*.38,w*.54,6,.48);
@@ -1674,7 +1664,7 @@ Object.assign(HK.View.prototype,{
   if(/被抢/.test(msg))return '餐品被抢了';
   if(/满|没有空位|占用/.test(msg))return msg.includes('备餐')?'备餐区已满':msg.includes('碗')?'碗已满':'暂无空位';
   if(/同时煎|正忙/.test(msg))return '炉灶忙碌中';
-  if(/没有匹配/.test(msg))return '暂无对应订单';
+  if(/暂无匹配|没有匹配/.test(msg))return '暂无对应订单';
   return '';
  },
  statusLine(){
@@ -1684,9 +1674,9 @@ Object.assign(HK.View.prototype,{
   const note=g.trial?(g.msg?.text||this.hint.msg||''):this.problemLabel(g.msg?.text);
   if(note&&(!g.sliced()||g.msg||!g.freePan())){
    const width=Math.min(430,Math.max(132,note.length*21+36));
-   this.badge(711,405,note,width,!!g.msg);
+   this.badge(720,302,note,width,!!g.msg);
   }
-  if(g.lossText&&t-g.lossText.at<1.5)this.badge(1348,674,'损耗 −'+g.lossText.cost,126,true);
+  if(g.lossText&&t-g.lossText.at<1.5)this.badge(1050,302,'损耗 −'+g.lossText.cost,126,true);
  }
 });
 </script>
@@ -1883,7 +1873,7 @@ Object.assign(HK.View.prototype,{
  zone(id,x,y,w,h,fn,ok=false){
   const over=this.hit(id,x,y,w,h,fn),guide=!this.drag&&this.hint.key===id,land=this.drag&&this.drag.h?.id===id;
   if(this.drag){
-   if(id==='warm'?(!['hot','dish'].includes(this.drag.type)||this.g.freeSlot(this.g.slots.length-1)<0):!this.validDrop(this.drag,id))return;
+   if(!this.validDrop(this.drag,id))return;
    ok=true;
   }
   if(guide||over||land||ok){
@@ -1893,57 +1883,40 @@ Object.assign(HK.View.prototype,{
    if(guide&&!this.drag)this.rect(x+7,y+7,w-14,h-14,14,null,'rgba(255,255,240,'+(.56+.36*Math.sin(5*this.t))+')',2);
   }
  },
- plaque(x,y,label,w){
-  this.paw(x-label.length*12-11,y,11,gold);
-  this.text(label,x+14,y+1,24,milk,850,w-36);
- },
  station(){
   const {g,layout:l}=this;
-  if(l.burger)this.plaque(430,361,'烤箱',168);
-  if(l.pan)this.plaque(706,361,'煎肉台',232);
-  if(l.soup)this.plaque(1043,361,'浓汤台',147);
-  this.plaque(1240,361,'备餐区',156);
   for(const {key,x,y,w,h} of l.slots){
    this.zone(key,x,y,w,h,()=>g.getIngredient(key));
    if(g.coldCuts[key])this.chilledLabel(key,x+w/2-60,y+h-83);
   }
-  if(l.pan){this.grill('pan',620);this.grill('pan2',761)}
-  if(l.board)this.chopping();
+  if(l.pan)l.pans.forEach((x,i)=>this.grill(i?'pan2':'pan',x));
+  if(l.board)this.chopping(false,l.meatX);
+  if(l.veg)this.chopping(true,l.vegX);
   if(l.mix||l.fruit)this.garden();
   if(l.burger)this.sandwich();
   if(l.soup)this.soupMaker();
   this.serving();this.prepRack();
-  this.zone('trash',1310,658,108,119,()=>g.discard());
  },
- // 拖动中的食材与砧板上的最后一帧使用同一组分片。
  forBoard(f,x,y,w){this.meatPortions(f,x,y,w,9)},
- chopping(){
-  const {g,c}=this,flight=glassKeys.map(k=>this.fruitInFlight(k)).find(f=>f&&g.t<f.at);
-  const f=g.board||g.produce||(flight&&g.t<flight.at?flight.food:null);
-  const ready=f&&(f.sliced||f===g.produce&&f.cuts===2),moving=this.drag?.type==='cut';
-  this.zone('board',427,561,325,211,()=>g.produce?g.dice():g.cut());
-  const at=f?.cuts?(f===g.produce?g.diceAt:g.lastCut?.id===f.id?g.lastCut.at:-9):-9;
-  const age=g.t-(flight&&f===flight.food?flight.cutAt:at);
-  if(f&&!moving)this.meatPortions(f,562,665,155,age);
-  if(f&&!moving&&age<.28&&this.drag?.type!=='slice'){
-   const hit=ramp(age,0,.10)*(1-ramp(age,.135,.265));
-   const blade=f.cuts===1?564:586;
+ // 每块板独立显示自己的刀、手势与切片，互不抢占手势或切配计时。
+ chopping(veg,cx){
+  const {g,c,layout:l}=this;
+  const flight=veg&&glassKeys.map(k=>this.fruitInFlight(k)).find(f=>f&&g.t<f.at);
+  const f=veg?g.produce||flight?.food:g.board;
+  const id=veg?'vegBoard':'board',x=cx-32,moving=f&&this.drag?.food===f;
+  this.zone(id,cx-144,560,288,207,()=>veg?g.dice():g.cut());
+  const at=veg?(flight?.food===f&&flight?flight.cutAt:g.diceAt):f&&g.lastCut?.id===f.id?g.lastCut.at:-9;
+  const age=f?.cuts?g.t-at:9;
+  if(f&&(!moving||this.drag.type==='slice'))this.meatPortions(f,x,667,147,age);
+  if(moving&&this.drag.type==='slice')return;
+  if(f&&!moving&&age<.28){
+   const hit=ramp(age,0,.10)*(1-ramp(age,.135,.265)),blade=x+(f.cuts===1?2:23);
    this.chefHands(blade-63,blade,649,hit,.49);
-   // 刀刃只在接触食材时掠过一道细亮光。
-   this.alpha(hit*.75,()=>{
-    this.line([[blade-22,627],[blade+12,678]],'#fff8d4',1.2);
-   });
-  }else if(this.drag?.type!=='slice'){
-   this.at(690,663,.18,()=>{
-    c.drawImage(this.art.express,706,660,455,545,-51,-81,105,161);
-   });
-  }
-  // 只在可放入的目标旁作提示，不在食材上画轮廓。
-  if(ready&&!moving&&age>.24){
-   if(g.board&&g.freePan())this.arcTip(562,607,g.freePan()==='pan'?620:761,478);
-   if(g.board?.twin)this.badge(562,730,g.splitNeeded(g.board.kind)?'双份同煎':'多一份冷藏',127);
-   const target=g.produce&&g.glassTarget(g.produce);
-   if(target)this.arcTip(628,616,target==='mix'?837:989,633);
+   this.alpha(hit*.75,()=>this.line([[blade-22,627],[blade+12,678]],'#fff8d4',1.2));
+  }else this.at(cx+85,667,.12,()=>c.drawImage(this.art.express,706,660,455,545,-49,-80,100,156));
+  if(!veg&&f?.sliced&&!moving&&age>.24){
+   if(g.freePan())this.arcTip(x,611,l.pans[g.freePan()==='pan'?0:1],475);
+   if(f.twin)this.badge(x,733,'×2',54);
   }
  },
  arcTip(x,y,tx,ty){
@@ -1958,13 +1931,10 @@ Object.assign(HK.View.prototype,{
   c.beginPath();c.moveTo(4,0);c.lineTo(-10,-7);c.lineTo(-8,0);c.lineTo(-10,7);c.closePath();this.fill('#fff9ec');c.restore();
  },
  grill(key,x){
-  const {g}=this,p=g[key],hot=p&&g.heat(p),good=p?.ready&&!hot,open=!p&&(g.gear.double||!g.panList().length);
+  const {g}=this,p=g[key],hot=p&&g.heat(p),good=p?.ready&&!hot;
   // 空锅不接收点击下料。切肉只允许从砧板拖入，满锅不会转投另一口。
-  this.zone(key,x-69,424,138,121,()=>p?(p.ready&&!g.burnt(p)?g.intoBowl(p):g.collect(p)):g.notice(g.sliced()?'按住切好的肉，拖入锅里':'先在砧板上切肉'),good);
-  if(!p){
-   if(!open&&!g.gear.double)this.badge(x,523,'单灶使用中',121);
-   return;
-  }
+  this.zone(key,x-68,418,136,130,()=>p?(p.ready&&!g.burnt(p)?g.intoBowl(p):g.collect(p)):g.notice(g.sliced()?'按住切好的肉，拖入锅里':'先在砧板上切肉'),good);
+  if(!p)return;
   const seconds=g.cfg.recipes[p.kind].time,since=Math.max(0,g.t-p.start),q=sat(since/seconds),age=g.readyFor(p);
   if(this.drag?.food!==p){
    this.skilletMeat(p.kind,x,466,since,q,!!hot);
@@ -1973,8 +1943,7 @@ Object.assign(HK.View.prototype,{
    this.panFire(x,465,hot,p);
   }
   this.bar(x-52,501,104,9,p.ready?(g.trial||g.index<2?1:1-age/g.burnAfter()):q,hot?'#ef5932':good?'#73cd69':'#ffd462');
-  const label=hot==='fire'?'点此灭火':hot==='spray'?'灭火中':hot?'清理焦肉':good?g.panLabel(p):(seconds*(1-q)).toFixed(1)+' 秒';
-  this.badge(x,527,label,123,!!hot||age>=3);
+  if(hot)this.badge(x,527,hot==='fire'?'点此灭火':hot==='spray'?'灭火中':'清理焦肉',118,true);
  },
  // 空玻璃碗已在台面上；端起后用独立玻璃材质呈现同样的碗，前缘压住食材。
  glassContents(key,x,y,held=false,served=null){
@@ -2017,37 +1986,28 @@ Object.assign(HK.View.prototype,{
  garden(){
   const {g}=this;
   for(const key of glassKeys){
-   const near=key==='mix',x=near?837:989,glass=g.glasses[key],dish=g.readyDish(key);
-   const use=()=>g.useGlass(key);
-   this.zone(key,near?758:914,590,near?155:145,153,use,!!dish);
+   const x=key==='mix'?953:1075,glass=g.glasses[key],dish=g.readyDish(key);
+   this.zone(key,x-60,594,120,149,()=>g.useGlass(key),!!dish);
    if(this.drag?.key===key||!glass.fruit&&!glass.items.length)continue;
    const flight=this.fruitInFlight(key);
-   if(flight)this.fruitFlight(flight,x);else this.glassContents(key,x,659);
-   this.hit(key,x-72,730,144,32,use);
-   const label=dish?(dish.kind==='green'?'牛肉西兰花':g.recipeName(dish.kind)):'沙拉配料';
-   this.badge(x,746,label,144);
+   if(flight)this.fruitFlight(flight,x);else this.at(x,667,0,()=>this.glassContents(key,0,0),.76);
   }
  },
- // 汉堡台命中与层叠动画共用 30.js 的双盘坐标。
- // 按原画内壁裁剪。锅盖、轴、把手、底座全部留在背景，只改变容器里的内容。
+ // 熟鸡肉直接移入杯子，搅好再回同一口汤锅。动态层严格限制在玻璃内部。
  soupMaker(){
-  const {g}=this;
-  const a=g.stock||g.simmer,m=g.mixer;
-  this.zone('soup',875,384,125,164,()=>g.soupAction(),a?.ready||m?.ready);
-  this.zone('puree',1001,398,105,141,()=>g.puree(),g.stock?.tears===2);
+  const {g,c}=this,a=g.stock||g.simmer,m=g.mixer;
+  this.zone('soup',596,343,134,200,()=>g.soupAction(),a?.ready||m?.ready);
+  this.zone('puree',733,343,141,200,()=>m?.ready?g.stew():g.puree(),g.stock?.ready||m?.ready);
   if(a){
    const q=sat((g.t-a.start)/a.time);
-   this.broth(a,q,!!g.simmer);
-   const label=a.ready?(g.simmer?g.soupCount()>1?'可装 '+g.soupCount()+' 碗':'已熬好':a.tears===2?'鸡丝已备好':a.pullAt!=null?'撕丝中':'鸡肉已熟'):
-    (g.simmer?'慢熬 ':'水煮 ')+(a.time*(1-q)).toFixed(1)+' 秒';
-   if(g.simmer?.ready)this.hit('soup',880,543,116,32,()=>g.soupAction());
-   this.badge(938,559,label,116);
+   this.at(663,388,0,()=>{c.translate(-938,-390);this.broth(a,q,!!g.simmer)},1.1,1.08);
+   this.bar(621,520,84,8,q,a.ready?'#79dc6d':'#ffbb49');
+   if(g.soupCount()>1)this.badge(663,495,'×'+g.soupCount(),52);
   }
   if(m){
    const q=sat((g.t-m.start)/m.time);
-   this.blendContents(m,q);
-   this.bar(1014,532,68,7,q,m.ready?'#78d567':'#ffce51');
-   this.badge(1050,559,m.ready?'已搅好':g.soupYield()>1?'搅打 ×'+g.soupYield():'搅打中',98);
+   this.at(798,387,0,()=>{c.translate(-1048,-435);this.blendContents(m,q)},2.1,1.94);
+   this.bar(757,521,82,8,q,m.ready?'#78d567':'#ffce51');
   }
  },
  // 鸡胸肉用无底板的独立素材。一次性烘焙熟肉色，保留肉的轮廓、纤维与高光。
@@ -2092,22 +2052,10 @@ Object.assign(HK.View.prototype,{
    if(!simmer){
     this.oval(938,y+1,10,3,'#8a4e2d66');
     const lift=heat*2.5*Math.sin(5.1*t),turn=.075*Math.sin(t*4)*heat;
-    const split=a.tears?smooth((g.t-a.tearAt)/.24):0;
-    const tear=a.tears?((a.tears-1)+split)/2:0;
-    // 两次撕开，肉块逐步变小，两侧鸡丝随水轻轻漂动。
-    this.at(938-12*tear,426+lift,-.09+turn,()=>{
-     const cooked=smooth(q);
-     this.alpha(1-ramp(tear,.45,.92),()=>{
-      const w=62-25*tear,h=w*.466;
-      c.drawImage(this.art.white,-w/2,-h/2,w,h);
-      if(cooked)this.alpha(cooked,()=>c.drawImage(this.poachedChicken(),-w/2,-h/2,w,h));
-     });
+    this.at(938,426+lift,-.09+turn,()=>{
+     c.drawImage(this.art.white,-31,-14,62,29);
+     this.alpha(smooth(q),()=>c.drawImage(this.poachedChicken(),-31,-14,62,29));
     });
-    for(let i=0;i<2;i++){
-     const p=sat(2*tear-i);
-     this.alpha(p,()=>this.at(938+(i?-14:14)*p,424+(i?4:-1)+Math.cos(t*3+i*4)*1.25,i?-.28:.28,
-      ()=>this.fit('shreds',0,0,38,29),.68+.32*p));
-    }
     this.rect(893,410,90,48,0,this.v(410,45,'#ffba2700','#ef960c14','#da690b55'));
    }else{
     for(let i=0;i<3;i++){
@@ -2122,21 +2070,10 @@ Object.assign(HK.View.prototype,{
   });
   c.restore();
   if(!ready){
-   this.bar(897,463,81,6,q,'#ffdb5f');
    if(heat>.2)this.alpha(heat*.65,()=>this.steam(933,357,9));
   }
-  // 从原画龙头流进原画接汤碗，不在已有碗上再画一只碗。
-  if(simmer&&ready&&this.drag?.key!=='soup'){
-   const r=.62+.38*pour;
-   this.oval(945,517-4*pour,30*r,10*r,this.v(504,19,'#c77b1c','#ffca4c','#ea981a'),'#ffdc83',1.2);
-   this.oval(946,513,16*r,4*r,null,'#fff5ac99',1.2);
-   if(pour<1){
-    this.rect(941,499,6,18,3,this.grad(941,0,947,0,'#e29928','#fff297','#ffb331'));
-    this.oval(944,515,6+4*Math.sin((g.t-g.pourAt)*25),2,'#ffe792');
-   }
-  }
  },
- // 玻璃杯上宽下窄。旋转轨迹投影成椭圆，鸡丝逐渐粉碎，液面在停机时回平。
+ // 玻璃杯上宽下窄。旋转轨迹投影成椭圆，鸡肉逐渐粉碎，液面在停机时回平。
  blendContents(m,q){
   const {c,g}=this,t=Math.min(m.time,g.t-m.start);
   const speed=ramp(q,0,.1)*(1-ramp(q,.81,1)),phase=t*17;
@@ -2171,26 +2108,18 @@ Object.assign(HK.View.prototype,{
   this.line([[1063,439],[1060,474]],'#ffffff9e',2.9);
   c.restore();
  },
- slotXY(i){
-  if(this.g.gear.nonstick&&i===this.g.slots.length-1)return [1368,456];
-  return [[1182,418],[1261,418],[1182,485],[1261,485]][i]
- },
+ slotXY(i){return HK.rackSpot(i,this.g.slots.length)},
  serving(){
   const {g,t}=this;
-  // 餐架上四个碗和保温位都能直接取放，已有菜品可拖上火车或拖给顾客。
-  const count=g.slots.filter(Boolean).length;
-  if(g.gear.nonstick)this.warmer();
-  const fresh=g.panList().some(p=>p.ready&&!g.burnt(p));
-  this.zone('bowl',1122,388,200,158,()=>g.setBowl());
-  this.text(fresh?'装碗':count?'待送 '+count:g.cleanBowl?'已备碗':'备餐',1224,525,20,milk,850,110);
+  this.zone('bowl',880,371,253,178,()=>g.setBowl());
   g.slots.forEach((f,i)=>{
    const [x,y]=this.slotXY(i);
    if(!f||this.drag?.food===f)return;
    const target=i===g.selected||this.hint.key==='slot'+i;
    if(target&&!this.drag)this.twinkle(x+26,y-20,5+Math.sin(6*t)*2);
-   this.zone('slot'+i,x-38,y-28,76,61,()=>g.select(i),target);
+   this.zone('slot'+i,x-52,y-39,104,80,()=>g.select(i),target);
    const pop=g.plating?.food===f?Math.sin(Math.PI*sat((t-g.plating.at)/.25)):0;
-   this.onRack(f,x,y-4*pop,i);
+   this.at(x,y-4*pop,0,()=>this.onRack(f,0,-4,i),1.24);
   });
  }
 });
@@ -2279,10 +2208,10 @@ Object.assign(HK.Game.prototype,{
  soupAction(){
   if(this.simmer)return this.simmer.ready?this.ladle():this.notice('正在慢熬');
   if(this.mixer)return this.mixer.ready?this.stew():this.notice('正在搅打');
-  if(this.stock)return this.stock.ready?this.tear():this.notice('鸡胸肉正在煮');
+  if(this.stock)return this.stock.ready?this.puree():this.notice('鸡胸肉正在煮');
   return this.boil();
  },
- // 同一时刻一块砧板上只有一份食材，手势和点击使用相同的校验。
+ // 肉类与蔬果各有一块独立砧板，手势和点击使用相同的校验。
  getIngredient(k){
   if(!this.active)return false;
   if(k==='patty')return this.startPatty();
@@ -2295,7 +2224,13 @@ Object.assign(HK.Game.prototype,{
  useFruit(){return this.useGlass('fruit')},
  useGlass(key){
   const f=this.readyDish(key);
-  if(f)return this.storeDish(key);
+  // 直接端碗不经过备餐架。只匹配还没收到这道菜的客人。
+  if(f){
+   const d=this.seats.filter(d=>this.matches(d,f)&&!(this.theft?.actor===d&&this.theft.phase==='move'))
+    .sort((a,b)=>Number(!!a.eating)-Number(!!b.eating)||a.patience-b.patience||a.id-b.id)[0];
+   if(!d)return this.notice('暂无匹配订单，拖到备餐区可暂存');
+   return this.serve(d.seat,key,f);
+  }
   if(this.produce?.finished&&this.acceptsGlass(key,this.produce))return this.addProduce(key);
   const hot=this.panList().find(p=>p.ready&&!this.burnt(p)&&this.acceptsGlass(key,p));
   if(hot)return this.intoBowl(hot,key);
@@ -2322,6 +2257,7 @@ Object.assign(HK.Game.prototype,{
    const f=this.readyDish(key);if(!f)continue;
    const d=this.firstGuest(f);
    if(d&&key==='soup'&&this.soupCount()>1)return step(key,'拖到备餐区分装 '+this.soupCount()+' 碗，或直送一碗');
+   if(d&&glassKeys.includes(key))return step(key,'点碗直送，或拖到备餐区');
    if(d)return step(key,'拖给'+d.name+'，或点'+({fruit:'餐碗',mix:'餐碗',soup:'汤碗',pack:'左边汉堡',pack2:'右边汉堡'})[key]+'备餐');
   }
   if(!this.gear.waiter){
@@ -2339,11 +2275,10 @@ Object.assign(HK.Game.prototype,{
    return step(free||'',free?'拖肉入锅':'锅正忙，肉可留在砧板上');
   }
   if(v?.autoAt!=null)return step('','自动切配中');
-  if(v&&v.cuts<2)return step('board','点砧板切'+this.cfg.produce[v.kind].name);
+  if(v&&v.cuts<2)return step('vegBoard','点蔬果板切'+this.cfg.produce[v.kind].name);
   if(v&&this.glassTarget(v))return step(this.glassTarget(v),'装入玻璃碗');
-  if(this.stock?.pullAt!=null)return step('','撕丝后自动搅打');
   if(this.mixer?.ready)return step('soup','把浓汤拖回汤锅慢熬');
-  if(this.stock?.ready)return this.stock.tears<2?step('soup','拖熟鸡肉到搅拌杯，或点两次撕丝'):step('puree','鸡丝拖入搅拌杯');
+  if(this.stock?.ready)return step('puree','将熟鸡肉拖入搅拌机');
   const burger=this.burgerGuide(need);if(burger)return burger;
   const garden=glassKeys.find(key=>{
    const {items,meat}=this.glasses[key];
@@ -2519,7 +2454,7 @@ HK.Sfx=class{
    this.tone(2830,2150,.075,.035,.12,'triangle');return;
   }
   if(key==='ready'||key==='alert'||key==='warning')this.duck(true);
-  const spec={tin:[690,1320,.31],bonus:[890,1960,.46],switch:[376,563,.07],layer:[343,195,.12],tear:[230,113,.13],prep:[298,125,.14],perfect:[1020,1880,.21],combo:[843,1786,.29],open:[1150,1310,.23],ready:[1550,1550,.29],dispatch:[510,710,.07],eat:[260,142,.12],warning:[460,385,.14],alert:[680,260,.29],refuse:[255,155,.13],stop:[790,1030,.09],result:[880,1240,.35],cook:[219,96,.14],select:[500,850,.08],timeout:[394,158,.43]}[key];
+  const spec={tin:[690,1320,.31],bonus:[890,1960,.46],switch:[376,563,.07],layer:[343,195,.12],prep:[298,125,.14],perfect:[1020,1880,.21],combo:[843,1786,.29],open:[1150,1310,.23],ready:[1550,1550,.29],dispatch:[510,710,.07],eat:[260,142,.12],warning:[460,385,.14],alert:[680,260,.29],refuse:[255,155,.13],stop:[790,1030,.09],result:[880,1240,.35],cook:[219,96,.14],select:[500,850,.08],timeout:[394,158,.43]}[key];
   if(spec)this.tone(...spec,key==='ready'?.14:key==='timeout'?.105:.065);
  }
 };
@@ -2608,7 +2543,7 @@ HK.connect=function(canvas,v,redraw){
   if(g.active&&s.carry&&drag){
    v.drop(s.carry,h?.id,x,y);
   }else if(h&&h.id===id&&!tm.opening&&(!g.active||dist<65)){
-   h.action();if(id==='board'&&e.pointerType==='touch'&&a.enabled)navigator.vibrate?.(12);
+   h.action();if(['board','vegBoard'].includes(id)&&e.pointerType==='touch'&&a.enabled)navigator.vibrate?.(12);
    if(id.startsWith('slot'))a.play('select');
    if(g.screen==='home'&&!v.mapOpen)tm.ripples.push({x,y,t:tm.time});
   }
@@ -2640,14 +2575,16 @@ Object.assign(HK.View.prototype,{
    const key=id.slice(4),food=g.pantry[key]?.[0];
    if(food)return {type:'stock',key,food};
   }
-  if(id==='soup'&&g.stock?.ready&&g.stock.pullAt==null)return {type:'soupStep',key:id,food:g.stock};
+  if(id==='soup'&&g.stock?.ready)return {type:'soupStep',key:id,food:g.stock};
   if(id==='puree'&&g.mixer?.ready)return {type:'soupStep',key:id,food:g.mixer};
   if(['mix','fruit','pack','pack2','soup'].includes(id)){
    const food=g.readyDish(id);
    if(food)return {type:'dish',key:id,food};
+   const glass=g.glasses[id];
+   if(glass?.items.length)return {type:'partial',key:id,food:glass};
   }
-  if(id==='board'){
-   const food=g.board||g.produce;
+  if(id==='board'||id==='vegBoard'){
+   const food=id==='board'?g.board:g.produce;
    if(food&&(food.sliced||food===g.produce&&food.finished))return {type:'cut',food};
    if(food&&food.cutAt==null&&food.autoAt==null)return {type:'slice',food};
   }
@@ -2665,7 +2602,11 @@ Object.assign(HK.View.prototype,{
   if(type==='oil')return this.oilBottle(x,y-24,-.23,1.15);
   if(type==='slice')return this.at(x,y,-.12,()=>this.c.drawImage(this.art.express,706,660,455,545,-51,-115,92,139));
   if(type==='stock')return this.spoon(d.key,x,y-20);
-  if(type==='soupStep')return this.spoon(d.key==='soup'?'shreds':'soup',x,y-22);
+  if(type==='partial')return this.at(x,y-25,0,()=>this.glassContents(d.key,0,0,true),.8);
+  if(type==='soupStep'){
+   if(d.key==='soup')return this.c.drawImage(this.poachedChicken(),x-48,y-43,96,45);
+   return this.spoon('soup',x,y-22);
+  }
   this.shadow(x,y+16,56,14,.4);
   if(type==='layer')return this.burgerPiece(f.kind,x,y-18);
   if(f.kind==='burger'&&f.layers)return this.carryBurger(f,x,y-18);
@@ -2682,14 +2623,8 @@ Object.assign(HK.View.prototype,{
  drop(s,id,x,y){
   const {g}=this,f=s.food,kind=f.kind,dog=id?.startsWith('dog')?+id.slice(3):-1;
   const rack=id==='bowl'||id?.startsWith('slot');
-  // 保温位按落点单独接收，放下时重新核对成品和余位，避免误占别的餐位。
-  if(id==='warm'&&g.gear.nonstick&&(s.type==='dish'||s.type==='hot')){
-   const i=g.slots.length-1,ready=g.readyDish(s.key);
-   if(!ready||ready.id!==f.id||ready.kind!==f.kind||g.freeSlot(i)<0)return false;
-   if(s.type==='hot')return g.take(f,i);
-   if(!g.plate(ready,x,i))return false;
-   g.removeDish(s.key);return true;
-  }
+  // 底沿仅在拖动已取出的食物时启用。松手重验来源，绝不误删另一块砧板。
+  if(this.overDiscard(s,x,y))return this.discardCarry(s);
   if(s.type==='oil')return dog>=0&&g.beginOil(dog);
   if(s.type==='chilled'){
    if(f!==g.coldCuts[kind])return;
@@ -2699,14 +2634,12 @@ Object.assign(HK.View.prototype,{
    return g.notice('切好的肉可直接拖进空锅');
   }
   if(s.type==='slice'){
-   if(id==='trash'&&(f===g.board||f===g.produce)){g.selected=-1;return g.discard()}
-   if(id==='board')return g.swipeBoard(f);
+   if(id===(f===g.board?'board':'vegBoard'))return g.swipeBoard(f);
    return g.notice('在砧板上划刀切好再拖走');
   }
   if(s.type==='soupStep'){
    if(s.key==='soup'&&g.stock===f){
-    if(id==='puree')return g.moveChicken();
-    if(id==='soup')return g.tear();
+    if(id==='puree')return g.puree();
    }else if(s.key==='puree'&&g.mixer===f&&id==='soup')return g.stew();
    return g.notice(s.key==='soup'?'把熟鸡肉拖进搅拌杯':'把浓汤拖回锅中慢熬');
   }
@@ -2725,7 +2658,6 @@ Object.assign(HK.View.prototype,{
    g.selected=i;g.canMode=false;return g.serve(d.seat);
   }
   if(s.type==='cut'){
-   if(id==='trash'&&(f===g.board||f===g.produce)){g.selected=-1;return g.discard()}
    if(f===g.board){
     if(id==='pan'||id==='pan2')return g.cook(id);
     return g.notice('把肉拖到空锅中央');
@@ -2738,7 +2670,6 @@ Object.assign(HK.View.prototype,{
    if(!ready||ready.id!==f.id||ready.kind!==kind)return;
    if(dog>=0)return g.serve(dog,s.key,f);
    if(rack)return g.storeDish(s.key);
-   if(id==='trash'){g.charge(ready);g.removeDish(s.key);return g.say('已清空',.7)}
    return g.notice('拖给狗狗，或放到备餐区');
   }
   if(s.type==='hot'&&g[s.key]===f){
@@ -2751,7 +2682,7 @@ Object.assign(HK.View.prototype,{
   if(s.type==='source'){
    if(kind==='patty'&&id==='grilled')return g.startPatty();
    if(kind==='chicken'&&id==='soup')return g.boil();
-   if(id==='board'&&kind!=='patty')return g.getIngredient(kind);
+   if(kind!=='patty'&&id===this.boardFor(kind))return g.getIngredient(kind);
    return g.notice(kind==='patty'?'请把肉饼拖进烤箱':'拖到砧板再切配');
   }
   if(s.type==='layer'&&(id==='pack'||id==='pack2'))return g.layer(kind,id);
@@ -2764,7 +2695,6 @@ Object.assign(HK.View.prototype,{
    }
    g.selected=s.i;g.canMode=false;
    if(dog>=0){if(!g.deliver(dog))g.selected=-1;return}
-   if(id==='trash')return g.discard();
    if(y>=263&&y<=332){
     const d=g.seats.filter(q=>g.accepts(q,f)).sort((a,b)=>a.patience-b.patience)[0];
     if(d)return g.serve(d.seat);
@@ -2773,6 +2703,40 @@ Object.assign(HK.View.prototype,{
    g.selected=-1;
   }
   if(s.type==='can'&&dog>=0){const prev=g.canMode;g.canMode=true;if(!g.giveCan(dog))g.canMode=prev;else g.selected=-1}
+ }
+});
+
+// 手指必须进入底部的红带才算丢弃。横向移出画布视为取消，下滑越过画布仍可松手。
+Object.assign(HK.View.prototype,{
+ boardFor(kind){return kind==='beef'||kind==='chicken'?'board':'vegBoard'},
+ canDiscard(s){return ['slot','dish','partial','slice','cut','hot','chilled','stock','soupStep'].includes(s.type)},
+ overDiscard(s,x,y){return this.canDiscard(s)&&x>=0&&x<=W&&y>=H-45},
+ discardBand(s){
+  if(!this.canDiscard(s))return;
+  const on=this.overDiscard(s,s.x,s.y);
+  this.rect(0,H-78,W,78,0,this.v(H-78,78,'#e6341a00',on?'#dd2917c9':'#d42b1a73',on?'#a20d05fa':'#b1180ad9'));
+  this.line([[0,H-45],[W,H-45]],on?'#ffefad':'#ffdbc598',2);
+  const x=Math.abs(s.x-720)<136?460:720;
+  this.text(on?'松手丢弃':'拖到这里丢弃',x,H-23,23,'#fff8ec',800,240,'#932214');
+ },
+ discardCarry(s){
+  const g=this.g,f=s.food,k=s.key;
+  if(!g.active)return false;
+  if(s.type==='slot'&&g.slots[s.i]===f){g.selected=s.i;return g.discard()}
+  if(s.type==='stock')return g.scoop(k,f,'trash');
+  if(s.type==='chilled'&&g.coldCuts[f.kind]===f){g.charge(f);g.coldCuts[f.kind]=null}
+  else if(s.type==='soupStep'&&g[k==='soup'?'stock':'mixer']===f){g.charge(f);g[k==='soup'?'stock':'mixer']=null}
+  else if(s.type==='partial'&&g.glasses[k]===f&&!g.readyDish(k)){g.charge({kind:g.mixKind(k)});g.removeDish(k)}
+  else if(s.type==='slice'||s.type==='cut'){
+   if(f!==g.board&&f!==g.produce)return false;
+   if(f.cuts)g.charge(f);
+   if(f===g.board)g.board=g.lastCut=null;else g.produce=null;
+  }else if(s.type==='dish'||s.type==='hot'){
+   const meal=g.readyDish(k);
+   if(meal?.id!==f.id||meal.kind!==f.kind)return false;
+   g.charge(meal);g.removeDish(k);
+  }else return false;
+  g.say('已丢弃',.65);return true;
  }
 });
 </script>
@@ -2786,7 +2750,7 @@ HK.items=[
  ['plate','青瓷餐盘',3,85,'出餐位 +1 · 仅可原价退一次'],
  ['can','耐心罐头',4,15,'补充 40% 耐心 · 上限 3 罐'],
  ['auto','自动切肉机',7,240,'选肉后自动切好 · 由玩家拖入锅中','knife'],
- ['nonstick','不粘锅底',8,225,'安全时间 +3 秒 · 三秒后移入保温位'],
+ ['nonstick','不粘锅底',8,225,'煎糊和起火时间各延后 3 秒'],
  ['double','双灶煎锅',10,295,'煎肉台同时煎两份肉'],
  ['mixer','高速搅拌机',11,245,'搅打只需 1 秒，每锅可分 2 碗'],
  ['skilled','双厢快车',14,395,'一趟同时送 2 碗，往返 1.15 秒','waiter'],
@@ -3394,7 +3358,7 @@ Object.assign(HK.View.prototype,{
   if(!tall)this.line([[587,238],[587,725]],rule,2);
   list.forEach(([,p],i)=>{
    const x=left+cardW/2+(i%cols)*step,y=tabY+109+Math.floor(i/cols)*154,on=i===sel;
-   const hot=this.hit('profile'+i,x-cardW/2,y,cardW,141,()=>{this.cardIndex=i;this.audio.play('select')});
+   const hot=this.hit('profile'+i,x-cardW/2,y,cardW,141,()=>{this.cardIndex=i;this.audio.play('select');if(open(p))this.petGuest()});
    const yy=y+(this.pressed==='profile'+i?2:hot?-2:0);
    this.shade(()=>this.rect(x-cardW/2,yy,cardW,141,16,on?this.v(yy,141,'#ffe6a9','#fffae9'):hot?'#fff1d1':paper,
     on?'#bc8337':hot?golden:'#d2ba93',on?3:1.6),4,4,'#8c56182a');
@@ -3455,7 +3419,7 @@ Object.assign(HK.View.prototype,{
    c.beginPath();c.moveTo(439,439);c.bezierCurveTo(404,415,436,411,439,424);c.bezierCurveTo(442,411,474,415,439,439);c.fillStyle='#b38c54';c.fill();
    this.text('喜好 '+note.love,527,430,21,coffee,600,145);
   });
-  this.jewel('petGuest',x+300,y+482,225,62,unlocked?'摸摸'+dog.name:'第 '+dog.day+' 关解锁',unlocked?pet:null,unlocked?'jade':'dim',26);
+  if(!unlocked)this.text('第 '+dog.day+' 关解锁',x+300,y+482,23,coffee,700);
  }
 });
 </script>
@@ -4190,19 +4154,7 @@ Object.assign(HK.Game.prototype,{
   this.fillCutGlass();
   if(this.canStock()&&this.pantry[f.kind].length<4)this.stash(f.kind,{...f,id:++this.serial});
  },
- moveChicken(){
-  const a=this.stock;
-  if(!this.active||!a?.ready||a.pullAt!=null||this.mixer)return false;
-  if(a.tears===2)return this.puree();
-  a.pullAt=this.t;this.tear();return true;
- },
  advancePrep(){
-  // 拖到搅拌机时连续撕开鸡肉，仍保留原来手动撕丝的操作。
-  if(this.stock?.pullAt!=null){
-   const age=this.t-this.stock.pullAt;
-   if(age>.21&&this.stock.tears<2)this.tear();
-   if(age>.46)this.puree();
-  }
   if(this.stockFx.length)this.stockFx=this.stockFx.filter(e=>this.t-e.t<.52);
   const f=this.produce;
   if(f?.finished)this.fillCutGlass();
@@ -4274,7 +4226,7 @@ Object.assign(HK.Game.prototype,{
  }
 });
 </script>
-<script>// 沿用餐厅 1440×810 的标定。小碗架只占用冷柜与砧板之间原有的木台空隙。
+<script>// 备料小碗分成两排，位于密封抽屉下方。
 const gearBoxes=[[18,0,362,401],[429,34,397,371],[829,108,413,222],
  [76,412,280,406],[406,450,415,335],[839,428,405,360],
  [10,843,407,378],[426,823,383,414],[844,828,396,398]];
@@ -4285,7 +4237,7 @@ Object.assign(HK.View.prototype,{
  },
  binXY(k){
   const i=pantryKeys.indexOf(k);
-  return [337+62*(i%2),609+66*Math.floor(i/2)];
+  return [79+81*(i%3),675+60*Math.floor(i/3)];
  },
  garnish(k,x,y,w){
   this.ingredientPieces(k,x,y,w,1,'glass');
@@ -4302,10 +4254,6 @@ Object.assign(HK.View.prototype,{
   const {g}=this;
   if(!g.canStock()||!this.stockKeys.some((k,i)=>k&&i<=4))return;
   // 一直使用这六个取料位置，不随库存排序。没有解锁的格子只保留木纹。
-  this.shade(()=>this.rect(306,554,123,227,14,this.v(554,227,'#ce8946','#995521','#623418'),'#673714',2),5,6);
-  this.rect(309,557,117,219,12,this.v(557,219,'#dfa768','#edb570','#c78843'),'#ffe099',1.5);
-  this.rect(313,557,109,24,10,this.v(557,24,'#327450','#145339'),'#efc477',1.5);
-  this.text(g.gear.autoPrep?'自动备料':'双份备料',367,570,16,milk,800,96);
   for(let n=0;n<6;n++){
    const k=pantryKeys[n],id='bin-'+k;
    if(k==='cubes'?!this.stockKeys[3]:!this.stockKeys[n])continue;
@@ -4313,13 +4261,13 @@ Object.assign(HK.View.prototype,{
    const lifting=this.drag?.type==='stock'&&this.drag.key===k;
    const moving=g.stockFx.filter(e=>e.key===k&&g.t-e.t<.28).length;
    const count=Math.max(0,list.length-(lifting?1:0));
-   const over=this.hit(id,x-30,y-30,61,65,()=>list.length?g.scoop(k):g.notice(g.cfg.produce[k].name+'备料碗，拖入存放'));
+   const over=this.hit(id,x-39,y-30,78,60,()=>list.length?g.scoop(k):g.notice(g.cfg.produce[k].name+'备料碗，拖入存放'));
    const on=this.hint?.key===id||over||this.drag?.h?.id===id;
-   if(on)this.rect(x-29,y-28,58,61,13,'#ffde852f','#fff6ba',2);
+   if(on)this.rect(x-29,y-28,58,57,13,'#ffde852f','#fff6ba',2);
    this.shadow(x,y+20,32,9,.54);
    const hop=3*Math.sin(Math.PI*sat((g.t-(g.stockFx.find(e=>e.key===k)?.t??-1)-.27)/.2));
-   this.fit('bowl',x,y+2-hop,56,53);
-   this.alpha(count?.99:.23,()=>this.garnish(k,x,y-5-hop,42));
+   this.glassDish(x,y+2-hop,59);
+   this.alpha(count?.99:.42,()=>this.garnish(k,x,y-5-hop,42));
    if(count){
     this.rect(x+4,y+8,25,21,8,'#155336','#ffdb89',1.5);
     this.text(String(count),x+16.5,y+19,17,'#fff8d7',900,20);
@@ -4330,7 +4278,7 @@ Object.assign(HK.View.prototype,{
    if(e.owner!=='board')continue;
    const [x,y]=this.binXY(e.key),p=sat((g.t-e.t-(e.index%2)*.055)/.27);
    if(p>=1)continue;
-   this.garnish(e.key,mix(565,x,smooth(p)),mix(659,y-4,p)-53*Math.sin(Math.PI*p),mix(60,38,p));
+   this.garnish(e.key,mix(this.layout.vegX-30,x,smooth(p)),mix(663,y-4,p)-53*Math.sin(Math.PI*p),mix(60,38,p));
   }
  },
  twinkle(x,y,r){
@@ -4344,15 +4292,15 @@ Object.assign(HK.View.prototype,{
  // 跟随拖起的物品只提示能接收的工位；狗狗由订单匹配逻辑独立高亮。
  validDrop(d,id){
   const g=this.g,kind=d.food.kind;
-  if(id==='trash')return ['cut','slot','dish','stock'].includes(d.type);
+
   if(id.startsWith('bin-'))return ['cut','hot','dish'].includes(d.type)&&id.slice(4)===g.scoopKey(kind)&&g.pantry[id.slice(4)].length<4;
-  if(d.type==='source')return kind==='patty'?id==='grilled'&&!g.patty:(kind==='chicken'&&id==='soup'&&!g.stock&&!g.mixer&&!g.simmer||id==='board'&&!g.board&&!g.produce);
+  if(d.type==='source')return kind==='patty'?id==='grilled'&&!g.patty:(kind==='chicken'&&id==='soup'&&!g.stock&&!g.mixer&&!g.simmer||id===this.boardFor(kind)&&!(id==='board'?g.board:g.produce));
   if(d.type==='chilled'){
-   if(id==='board')return !g.board&&!g.produce;
+   if(id==='board')return !g.board;
    if(id==='soup'&&kind==='chicken')return !g.stock&&!g.mixer&&!g.simmer;
    return ['pan','pan2'].includes(id)&&!g[id]&&!!g.freePan();
   }
-  if(d.type==='slice')return id==='board';
+  if(d.type==='slice')return id===this.boardFor(kind);
   if(d.type==='cut'&&g.board===d.food)return ['pan','pan2'].includes(id)&&!g[id]&&(g.gear.double||!g.panList().length);
   if(d.type==='soupStep')return id===(d.key==='soup'?'puree':'soup');
   if(d.type==='layer')return g.canLayer(kind,id);
@@ -4362,7 +4310,7 @@ Object.assign(HK.View.prototype,{
 });
 
 Object.assign(HK.View.prototype,{
- // 备餐架的原画已经有碗。只把食物和表面反光叠在碗沿里面，避免碗套碗。
+ // 静态层已经绘制备餐架上的空碗。只把食物和表面反光叠在碗沿里面，避免碗套碗。
  onRack(food,x,y,index){
   const k=food.kind;
   if(k==='burger')return this.fit(k,x,y-3,72,54);
@@ -4377,29 +4325,6 @@ Object.assign(HK.View.prototype,{
     this.ingredientPieces(k,0,-2,61,1,k==='beef'||k==='chicken'?'cooked':'glass');
    }
   },1,.76);
- },
- warmer(){
-  // 同一组陶瓷碗、铜钉、绿釉铭牌。两边沿用原餐架的透视和阴影，中段缩短。
-  const {g,c,art}=this,i=g.slots.length-1,[x,y]=this.slotXY(i);
-  this.shadow(x+3,526,78,17,.62);
-  c.save();c.beginPath();c.roundRect(x-47,463,94,62,10);c.clip();
-  c.drawImage(art.scene,1322,555,26,78,x-47,463,22,62);
-  c.drawImage(art.scene,1348,555,155,78,x-25,463,50,62);
-  c.drawImage(art.scene,1503,555,24,78,x+25,463,22,62);
-  c.restore();
-  this.shadow(x+1,479,46,12,.63);
-  // 单独裁出搁架上的原碗，避免把后面的木墙与别的碗一起贴进来。
-  c.save();c.beginPath();
-  c.moveTo(x-35,y);c.bezierCurveTo(x-35,y-27,x+35,y-27,x+35,y);
-  c.bezierCurveTo(x+35,y+26,x+21,y+35,x,y+35);
-  c.bezierCurveTo(x-21,y+35,x-35,y+26,x-35,y);c.closePath();c.clip();
-  c.drawImage(art.scene,1334,456,81,64,x-35,y-20,70,55);c.restore();
-  this.rect(x-29,492,58,28,5,this.v(492,28,'#34704b','#124b31'),'#e3b869',1.6);
-  this.text('保温',x,506,17,milk,850,49);
-  if(g.slots[i]&&this.drag?.food!==g.slots[i])this.steam(x,y-9,13,.65);
-  if(!g.slots[i])this.zone('warm',x-45,421,90,105,()=>{
-   const p=g.panList().find(p=>p.ready&&!g.burnt(p));if(p)g.take(p,i)
-  });
  }
 });
 </script>
@@ -4407,7 +4332,7 @@ Object.assign(HK.View.prototype,{
 // 放上熟肉饼才扣库存，盖顶后原编号一路跟到备餐、列车和收款。
 (()=>{
  const G=HK.Game.prototype,V=HK.View.prototype,keys=['pack','pack2'];
- const center=[1130,1234],height=[749,741,735,727,715],park=[1322,616];
+ const center=[1221,1344],height=[749,741,735,727,715],park=[1383,532];
  const {clearCounters,updateStations}=G;
  Object.assign(G,{
   clearCounters(){
@@ -4501,10 +4426,10 @@ Object.assign(HK.View.prototype,{
 
  // 上胚、下胚与原配料格等宽，两份成品共用原托盘。叠放、搬运和落盘都用同一组食材。
  const portions={
-  bun:[1125,669,76,.78],leaf:[1221,606,85,.53],tomato:[1227,669,75,.56],
-  grilled:[1095,596,76,.59],cap:[1119,605,76,.70]
+  bun:[1219,664,87,.75],leaf:[1344,599,90,.54],tomato:[1344,664,85,.54],
+  grilled:[1284,538,87,.59],cap:[1219,599,87,.65]
  };
- const ovenPoint=(slot,count)=>count===4?[401+61*(slot%2),433+70*(slot>>1)]:[431,433+70*slot];
+ const ovenPoint=(slot,count)=>count===4?[1243+82*(slot%2),426+72*(slot>>1)]:[1284,426+72*slot];
  const {station}=V;
  Object.assign(V,{
   station(){
@@ -4513,15 +4438,13 @@ Object.assign(HK.View.prototype,{
   },
   sandwich(){
    const {g}=this,p=g.patty;
-   this.zone('grilled',344,386,177,151,()=>p?g.layer('grilled'):g.notice('把冷柜里的肉饼拖进烤箱'),keys.some(key=>g.canLayer('grilled',key)));
+   this.zone('grilled',1166,352,237,194,()=>p?g.layer('grilled'):g.notice('把冷柜里的肉饼拖进烤箱'),keys.some(key=>g.canLayer('grilled',key)));
    if(p)this.roastPatty(p);
-   layers.forEach((k,i)=>this.zone(k,1064+i%2*108,572+(i>>1)*64,108,64,()=>g.layer(k)));
-   // 旧整盘中心仍可点到左份。命中检测从后向前，右半盘优先。
-   this.hit('pack',1074,701,216,78,()=>g.packBurger());
-   this.line([[1183,717],[1183,755]],'#a76b2840',2);
-   this.line([[1185,717],[1185,755]],'#fff9dfac',2);
+   layers.forEach((k,i)=>this.zone(k,1159+i%2*124,567+(i>>1)*65,124,65,()=>g.layer(k)));
+   this.line([[1282,709],[1282,759]],'#a76b2840',2);
+   this.line([[1284,709],[1284,759]],'#fff9dfac',2);
    for(const b of g.platters){
-    this.zone(b.key,b.i?1183:1074,701,b.i?107:109,78,()=>g.packBurger(b.key),b.layers.length===5);
+    this.zone(b.key,1159+123*b.i,698,123,67,()=>g.packBurger(b.key),b.layers.length===5);
     this.burgerStack(b);
    }
   },
@@ -4529,16 +4452,16 @@ Object.assign(HK.View.prototype,{
    const {g,c}=this,n=g.ovenCapacity(),dt=g.t-p.start,q=sat(dt/p.time);
    const lifting=this.drag?.food?.kind==='grilled'||g.armJob?.k==='grilled';
    for(let row=0;row<(n===1?1:2);row++){
-    const y=410+70*row;
-    c.save();c.beginPath();c.roundRect(368,y,127,42,5);c.clip();
+    const y=403+72*row;
+    c.save();c.beginPath();c.roundRect(1194,y-6,180,50,5);c.clip();
     this.alpha((p.ready?.24:.6+.33*ramp(q,0,.4))*(.94+.06*Math.sin(dt*8)),()=>{
-     this.rect(365,y,134,43,0,this.v(y,43,'#da530651','#f7a82666','#ffc25299'));
-     for(const h of [0,4])this.line([[372,y+h],[493,y+h]],'#ff963391',2);
+     this.rect(1194,y-6,180,50,0,this.v(y,43,'#da530651','#f7a82666','#ffc25299'));
+     for(const h of [0,4])this.line([[1198,y+h],[1370,y+h]],'#ff963391',2);
     });
     for(const food of g.patties){
      if(lifting&&food===p)continue;
      const [x,cy]=ovenPoint(food.slot,n);if(cy!==y+23)continue;
-     const w=n===4?59:93;
+     const w=n===4?75:96;
      this.shadow(x,cy+12,w*.6,7,.5);
      this.at(x,cy-(1-ramp(dt-.04*food.slot,0,.18))*15,.035*Math.sin(food.slot*7),()=>{
       this.c.imageSmoothingQuality='high';
@@ -4547,13 +4470,13 @@ Object.assign(HK.View.prototype,{
      },1-.075*q,(n===4?.74:.5)+.025*q);
      if(!p.ready)this.steam(x,cy,17,.42);
     }
-    this.rect(367,y,129,43,0,this.grad(370,y,489,y+42,'#fff0be35','#ffffff00','#ffead511','#ffffff24'));
-    this.line([[378,y+2],[370,y+18]],'#fffce37d',3);
-    this.line([[483,y+2],[465,y+40]],'#fffde41f',6);
+    this.rect(1194,y-6,180,50,0,this.grad(1194,y,1374,y+42,'#fff0be35','#ffffff00','#ffead511','#ffffff24'));
+    this.line([[1207,y+2],[1198,y+18]],'#fffce37d',3);
+    this.line([[1363,y+2],[1345,y+40]],'#fffde41f',6);
     c.restore();
    }
-   this.bar(373,456,117,7,q,p.ready?'#7ad773':'#ffd159');
-   if(p.ready&&g.platters.every(b=>b.layers.length===5))this.badge(431,530,'保温 × '+g.patties.length,100);
+   this.bar(1210,530,148,7,q,p.ready?'#7ad773':'#ffd159');
+   if(p.ready&&g.platters.every(b=>b.layers.length===5))this.badge(1284,364,'×'+g.patties.length,55);
   },
   burgerPiece(k,x,y,r=0,s=1,angle=0){
    const [,,w,h]=portions[k];
@@ -4604,14 +4527,11 @@ Object.assign(HK.View.prototype,{
     this.oval(x,y,r*.3,r*.3,'#ffdb7d','#a16936',1);
     this.line([[x-2,y+1],[x+2,y-1]],'#714220',1.4);
    };
-   const base=[1368,619],wrist=[at[0],at[1]-33];
+   const base=[1398,489],wrist=[at[0],at[1]-33];
    const reach=distance(base,wrist),len=Math.hypot(reach*.5,Math.min(55,33+reach*.2));
    const elbow=joint(base,wrist,len,len,-1);
-   this.shadow(1367,646,48,14,.6);
-   this.rect(1331,635,73,13,6,this.v(635,13,...brass),'#613615',2);
-   this.rect(1336,608,63,34,9,this.v(608,34,'#729361','#285338','#183d2a'),'#6f491c',2);
-   this.rect(1340,631,54,5,2,this.v(631,5,'#fff4bb','#df9b3f'));
-   for(const x of [1344,1392])this.oval(x,619,3,3,j?'#efff87':'#ffe796','#8c683c',1);
+   this.rect(1384,462,29,64,9,this.v(462,64,...green),'#6f491c',2);
+   this.rect(1385,516,27,5,2,this.v(516,5,...brass),'#613615',1);
    for(const [a,b] of [[base,elbow],[elbow,wrist]]){
     this.bone(a,b,7,6,steel);
     this.bone(a,project(a,b,.63),10,9,brass);
@@ -4673,7 +4593,7 @@ Object.assign(HK.Game.prototype,{
  // 手拖冷藏切块可以直接下锅，不干扰正在做的蔬果；取走后才清空原格。
  cookChilled(f,key){
   if(!this.active||!f||f!==this.coldCuts[f.kind]||!['pan','pan2'].includes(key))return false;
-  if(this[key]||!this.freePan())return this.notice('这口锅正忙，切好的肉留在冷柜');
+  if(key==='pan2'&&!this.gear.double||this[key]||!this.freePan())return this.notice('这口锅正忙，切好的肉留在冷柜');
   this.coldCuts[f.kind]=null;
   this.placeMeat(f,key);return true;
  },
@@ -4699,8 +4619,8 @@ Object.assign(HK.View.prototype,{
  fruitFlight(fx,xEnd){
   const dt=this.g.t-fx.at;
   if(dt<0)return;
-  const p=sat(dt/.27),q=smooth(p),w=mix(146,125,q);
-  const x=mix(562,xEnd,q),y=657+8*(1-q)-70*Math.sin(Math.PI*p);
+  const p=sat(dt/.27),q=smooth(p),w=mix(146,97,q);
+  const x=mix(this.layout.vegX-32,xEnd,q),y=665+2*(1-q)-70*Math.sin(Math.PI*p);
   this.ingredientPieces(fx.food.kind,x,y,w,mix(.6,1,p),'glass');
  },
  meatPortions(f,x,y,w,age){
@@ -4714,115 +4634,245 @@ Object.assign(HK.View.prototype,{
   if(!f||this.drag?.food===f)return;
   const fx=g.chillFx?.food===f?g.chillFx:null,age=fx?g.t-fx.at:1;
   if(age<.32){
-   const p=smooth(age/.32),sx=fx.from==='pan'?620:761;
+   const p=smooth(age/.32),sx=this.layout.pans[fx.from==='pan'?0:1];
    this.ingredientPieces(k,mix(sx,x+60,p),mix(462,y+40,p)-55*Math.sin(Math.PI*p),mix(77,52,p));
   }
   this.rect(x+16,y+52,88,25,11,'#164b39','#ffe593',1.5);
-  this.text('已切 1 份',x+60,y+64,16,milk,800,82);
+  this.text('×1',x+60,y+64,16,milk,800,82);
  }
 });
 </script>
-<script>// 一局只排一次冷柜，续餐、后续桌的原料开局即可取用。练习开放整个已学菜单。
+<script>// 工位按当局实际用料排列。画面、手势、飞行动画和装车全部共用这一份布局。
 (()=>{
  const sourceKeys=['berry','kiwi','guava','broccoli','carrot','chicken','beef','patty'];
+ HK.rackSpot=(i,n)=>[i===2&&n===3?1008:953+110*(i%2),411+89*(i>>1)];
  HK.counterLayout=g=>{
-  const {menu,queue}=g.level;
-  const meals=new Set(g.trial?menu:[]);
+  const {menu,queue}=g.level,meals=new Set(g.trial?menu:[]);
   for(const [dog,order,,refill] of queue){
    order.forEach(k=>meals.add(k));
    if(refill)for(const k of g.cfg.cast[dog].likes)if(menu.includes(k))meals.add(k);
   }
   const open=new Set([...meals].flatMap(k=>HK.recipeRoutes[k]));
-  // 任一切配关都使用两只通用碗，不因本关没有水果就收掉远侧碗。
-  if(open.has('pan'))open.add('pan2');
-  if(open.has('board'))glassKeys.forEach(k=>open.add(k));
+  const double=!!g.gear.double,capacity=g.slots.length;
+  if(open.has('pan')&&double)open.add('pan2');
+  if(open.has('board')||open.has('vegBoard'))glassKeys.forEach(k=>open.add(k));
   const keys=sourceKeys.map(k=>open.has(k)?k:''),stock=keys.filter(Boolean);
-  const rows=Math.max(2,Math.ceil(stock.length/2)),slots=[];
-  // 由柜底向上扩层。牛排常驻左下，肉饼常驻右下。单品层可从整层任一格取料。
-  const cells=stock.length<=2?[stock[0],stock[0],stock.at(-1),stock.at(-1)]:stock.slice();
-  if(cells.length%2){
-   const k=open.has('patty')?'chicken':'beef',i=Math.max(0,cells.indexOf(k));
-   cells.splice(i,0,cells[i]);
+  // 果蔬和生肉绝不共用一个抽屉。满配时三种水果各自密封，底层分别放牛排和肉饼。
+  const fresh=keys.slice(0,5).filter(Boolean),raw=keys.slice(5).filter(Boolean);
+  const shelves=[];
+  if(fresh.length>4)shelves.push(fresh.slice(0,3),fresh.slice(3));
+  else for(let i=0;i<fresh.length;i+=2)shelves.push(fresh.slice(i,i+2));
+  // 早期每层放两份同类食材，只有一类也只占一个可取用的格子。
+  if(raw.length===3&&shelves.length===2&&fresh.length===3){
+   shelves.splice(0,2,fresh);
   }
-  if(cells.at(-1)==='beef'&&cells.at(-2)==='chicken')cells.splice(-2,2,'beef','chicken');
-  for(let i=0;i<cells.length;i++){
-   const key=cells[i],x=47+123*(i%2),y=422+85*(4-rows+(i>>1));
-   if(!key)continue;
-   const last=slots.at(-1);
-   if(last?.key===key&&last.y===y)last.w=243;
-   else slots.push({key,x,y,w:120,h:83});
-  }
-  if(slots.length===2&&slots[0].key===slots[1].key){slots[0].h=168;slots.pop()}
-  return {queue,menu:[...meals],open:[...open],rows,keys,cells,slots,
-   code:cells.join('-')+(open.has('soup')?'-soup':''),
-   pan:open.has('pan'),board:open.has('board'),soup:open.has('soup'),burger:open.has('pack'),
+  if(raw.length===3||(!fresh.length&&raw.length===2))shelves.push([raw.shift()]);
+  if(raw.length)shelves.push(raw);
+  const rows=shelves.length,slots=[],fridgeH=[0,185,255,288,316][rows];
+  const dy=(fridgeH-57)/rows;
+  shelves.forEach((line,r)=>line.forEach((key,i)=>{
+   const w=232/line.length;
+   slots.push({key,x:44+i*w,y:382+dy*r,w,h:dy,cold:sourceKeys.indexOf(key)>=5});
+  }));
+  const veg=open.has('vegBoard'),soup=open.has('soup'),burger=open.has('pack'),compact=!veg&&!burger&&!soup;
+  const axis=compact?622:soup?460:507;
+  const pans=double?[axis-68,axis+68]:[axis],meatX=veg?452:compact?622:537,vegX=747;
+  return {queue,menu:[...meals],open:[...open],rows,keys,slots,fridgeH,capacity,double,pans,meatX,vegX,
+   code:[...open,capacity].join('-'),pan:open.has('pan'),board:open.has('board'),veg,soup,burger,
    fruit:open.has('fruit'),mix:open.has('mix')};
  };
 
- // 背景和工位原画使用同一组 1672 × 941 像素坐标。台面只在换关时合成。
- HK.View.prototype.paintCounter=function(){
-  const {c,layout:l,art:{starter,scene,quiet}}=this;
-  c.save();c.scale(W/1672,H/941);
-  c.drawImage(scene,0,0,1672,941);
-  // 用无设备的原木台替换空闲区域，保留柜架、器具的原画阴影。
-  // 两张画的木纹交界处用窄带渐变，避开金边与邻近的器具。
-  const clear=(x,y,w,h,left,top,right,bottom)=>{
-   for(let i=8;i>=0;i--){
-    const p=i/8,b=[x-left*p,y-top*p,w+(left+right)*p,h+(top+bottom)*p];
-    c.globalAlpha=1/(i+1);c.drawImage(starter,...b,...b);
+ Object.assign(HK.View.prototype,{
+  // 只取项目原画中的材质和各件器具。所有坐标以 1440×810 表示，切片不依赖设备像素密度。
+  material(sx,sy,sw,sh,x=sx,y=sy,w=sw,h=sh,img=this.art.scene){
+   this.c.drawImage(img,sx*img.width/W,sy*img.height/H,sw*img.width/W,sh*img.height/H,x,y,w,h);
+  },
+  paintCounter(){
+   const {c,layout:l,art:{starter}}=this;
+   c.imageSmoothingQuality='high';
+   this.material(0,0,W,340);
+   // 用左右墙面延续中间的光照，移除旧招牌，不遮掉画框和椅背。
+   this.material(503,0,11,149,503,0,445,149);
+   for(let i=0;i<42;i++){
+    const x=503+10.6*i;
+    this.alpha((i+1)/42,()=>this.material(942,0,7,149,x,0,11,149));
    }
-  };
-  const offset=(4-l.rows)*98;
-  if(!l.burger)clear(390,393,237,245,26,7,7,5);
-  if(!l.soup)clear(1003,393,669,246,15,7,0,7);
-  if(!l.burger)clear(l.fruit?1232:1066,655,l.fruit?440:606,286,l.fruit?5:12,10,0,0);
-  else if(!l.fruit)clear(1063,680,167,198,10,28,3,23);
-  if(offset){
-   // 保留原尺寸的金边柜顶、照明、每层、底座与脚垫，缩短柜身。
-   clear(0,393,364,226,0,7,23,5);
-   if(l.rows===2)clear(0,613,92,59,0,13,10,3);
-   c.save();c.translate(0,offset);
-   c.beginPath();c.moveTo(30,595);c.lineTo(30,476);
-   c.bezierCurveTo(30,448,48,397,84,397);c.lineTo(322,397);
-   c.quadraticCurveTo(361,397,361,434);c.lineTo(361,595);c.closePath();c.clip();
-   c.drawImage(quiet,27,393,337,205,27,393,337,205);
+   this.rect(505,0,443,165,0,this.v(0,165,'#ffc78814','#ffd69500','#e8ae7900'));
+   // 镜像拼接木纹，保留轨道和台沿。空工位下方只有连续的台面。
+   for(let i=0;i<5;i++)this.at(336*(i+i%2),0,0,()=>{
+    this.material(0,340,335,470,0,340,337,470,starter);
+   },i%2?-1:1,1);
+   this.rect(0,340,W,470,0,this.grad(0,0,W,0,'#ffdb6722','#ffbe6300','#7f2e0b24'));
+   this.fridge(l);
+   if(l.pan)this.hob(l.pans);
+   if(l.soup)this.soupTools();
+   this.crockery(l.capacity);
+   if(l.board)this.blockBoard(l.meatX);
+   if(l.veg)this.blockBoard(l.vegX);
+   if(l.mix||l.fruit)for(const x of [953,1075]){
+    this.shadow(x+10,714,76,20,.6);
+    this.glassDish(x,669,119);
+   }
+   if(l.burger)this.bakery();
+  },
+  // 奶油色搪瓷柜体，独立托盘置于冷光内胆。先画食材，再画透明盖和包边。
+  fridge(l){
+   const {c}=this,h=l.fridgeH;
+   this.shadow(174,332+h,162,24,.68);
+   this.shadow(283,338+h*.68,67,h*.44,.43);
+   const trim=this.grad(25,0,296,0,'#b07b35','#ffebb1','#e2b46a','#fff0ba','#946021');
+   for(const x of [48,247])this.rect(x,330+h,26,12,6,trim,'#73411c',1);
+   this.shade(()=>this.rect(27,333,266,h,31,this.v(333,h,'#fff6db','#f8d891','#e4b068','#bd8036'),'#76421d',2),8,10);
+   this.rect(31,336,258,h-8,28,this.grad(31,336,289,375,'#fee5ac','#fffdf0','#ffefc9','#ebcf9d','#e4bb78'),'#fff7cd',2);
+   this.rect(37,372,246,h-41,17,trim,'#9d6027',2);
+   this.rect(41,377,238,h-51,13,this.v(377,h-51,'#774125','#f8e5be','#ca914d'),'#fff7d8',2);
+   for(const x of [96,223])this.shade(()=>this.rect(x-27,377,54,4,2,'#fff'),3,8,'#fff8a6');
+   for(let i=0;i<6;i++)this.at(160,354,i*Math.PI/3,()=>{
+    this.line([[0,0],[0,-13]],'#bd8e51',2.3);
+    this.line([[-4,-10],[0,-6],[4,-10]],'#bd8e51',1.6);
+   });
+   for(const {x,y,w,h,key,cold} of l.slots){
+    const a=x+w/2,b=y+h*.5;
+    this.rect(x+2,y+3,w-4,h-4,10,this.v(y,h,'#754727','#a77852','#f4dbc1'),cold?'#995034':'#486f5a',1.7);
+    c.save();c.beginPath();c.roundRect(x+5,y+5,w-10,h-12,8);c.clip();
+    const size=Math.min(w*.84,h*1.52);
+    this.shadow(a,b+h*.26,w*.51,h*.34,.66);
+    if(cold){
+     const k={beef:'red',chicken:'white',patty:'patty'}[key];
+     for(const dx of w>170?(h>120?[-.16,.16]:[-.215,.175]):[0]){
+      this.at(a+dx*w,b+(h>120?dx*56:0),dx>0?.1:-.09,()=>this.fit(k,0,0,Math.min(size,w>170?w*(h>120?.65:.51):w*.91),h*.96));
+     }
+    }else if(key==='carrot'){
+     for(let i=-1;i<=1;i++)this.morsel(16,a+w*i*.219,b-2,h*.85,.34,.89);
+    }else{
+     const k={berry:0,kiwi:5,guava:9,broccoli:19}[key];
+     for(let i=0;i<3;i++)this.morsel(k,a+(i-1)*w*.21,b+(i===1?-6:5),Math.min(w*.51,h*.84),.26*i-.38,.91);
+    }
+    c.restore();
+    // 透明保鲜盖的弧面、左右折射、前唇和卡扣，分别随每格大小变化。
+    this.rect(x+4,y+4,w-8,h-9,10,this.grad(x,y,x+w*.96,y+h,'#fffaff5a','#ffffff0c','#edfbff18','#fffaf65e'),'#fefdebdf',1.5);
+    this.rect(x+7,y+7,w-14,h-17,8,null,'#f8faff98',1.2);
+    this.rect(x+4,y+h-17,w-8,12,5,this.v(y+h-17,12,'#fffefea6','#bfcfd968','#fffdfeb8'),'#fffbef93',1);
+    this.line([[x+12,y+17],[x+16,y+11],[x+w*.37,y+11]],'#ffffffb0',2.2);
+    this.line([[x+w-13,y+15],[x+w-11,y+h-25]],'#ffffff91',2);
+    const seal=cold?['#ffe4c5','#d8855f','#99472d']:['#dcffe9','#70ac88','#28654f'];
+    this.rect(a-13,y+h-14,26,10,3,this.v(y+h-14,10,...seal),'#fff6dc',1);
+    this.line([[a-7,y+h-10],[a+7,y+h-10]],'#fff8d4ad',1.4);
+   }
+  },
+  // 单锅由同一灶台两侧拼成完整包边，升级后两口锅围绕共同中心展开。
+  hob(pans){
+   const n=pans.length,x=pans[0]-76,w=151+(n-1)*136;
+   this.shadow(x+w*.56,535,w*.68,26,.7);
+   const c=this.c;c.save();c.beginPath();
+   c.moveTo(x,523);c.lineTo(x+8,445);c.quadraticCurveTo(x+12,430,x+19,430);
+   c.lineTo(x+w-20,430);c.quadraticCurveTo(x+w-12,430,x+w-9,445);
+   c.lineTo(x+w,523);c.quadraticCurveTo(x+w+2,547,x+w-14,547);
+   c.lineTo(x+13,547);c.quadraticCurveTo(x,544,x,523);c.closePath();c.clip();
+   if(n===2)this.material(548,429,288,118,x,429,w,118);
+   else{
+    this.material(548,429,145,118,x,429,145,118);
+    this.material(825,429,11,118,x+142,429,10,118);
+   }
    c.restore();
+  },
+  blockBoard(x){
+   const c=this.c;
+   this.at(x,666,0,()=>{
+    this.shadow(11,92,178,30,.63);
+    c.save();c.beginPath();c.moveTo(-151,-82);
+    c.quadraticCurveTo(-147,-104,-128,-104);c.lineTo(133,-104);
+    c.quadraticCurveTo(151,-103,154,-80);c.lineTo(163,74);
+    c.quadraticCurveTo(165,106,140,106);c.lineTo(-138,106);
+    c.quadraticCurveTo(-164,106,-163,74);c.closePath();c.clip();
+    this.material(426,562,327,211,-163,-104,327,211);c.restore();
+   },.887,1);
+  },
+  crockery(n){
+   const trim=this.grad(882,0,1134,0,'#9e5c27','#fbe4ac','#c78138','#fee7b0','#aa6c2b');
+   this.shadow(1019,538,155,19,.65);
+   for(const x of [891,1114])this.rect(x,390,13,152,6,this.grad(x,0,x+13,0,'#955726','#ffe4a2','#b56e31'),'#924e21',1);
+   for(const y of [443,532]){
+    this.rect(899,y-29,220,35,6,this.v(y-29,35,'#dfb179','#fff1c4','#fbd292'),'#8e4c22',2);
+    this.rect(894,y-2,230,13,5,this.v(y-2,13,'#fff2c0','#e8b76e','#b57632'),'#96531c',1.4);
+    this.rect(903,y+5,211,3,1,trim);
+   }
+   for(let i=0;i<n;i++){
+    const [x,y]=HK.rackSpot(i,n);
+    this.shadow(x+3,y+28,56,11,.5);this.fit('bowl',x,y,98,74);
+   }
+  },
+  bakery(){
+   const {c}=this,red=this.grad(1172,0,1393,0,'#8f2d19','#d95531','#bf3624','#cd4223','#742314');
+   this.shadow(1290,536,141,22,.72);
+   this.rect(1173,352,222,188,22,this.v(352,190,'#f6864a','#c34226','#9e2c1c','#762313'),'#772814',2);
+   this.rect(1176,355,216,164,19,null,'#ffc182',2);
+   this.rect(1172,377,224,165,16,red,'#6d2415',2);
+   this.line([[1185,379],[1382,379]],'#ff9967',2);
+   for(const y of [390,462]){
+    this.rect(1186,y,196,65,10,this.v(y,65,'#fee2a7','#af7147','#643620','#efb879'),'#722815',2);
+    this.rect(1193,y+6,182,52,6,this.v(y,54,'#2e1b17','#5d3425','#ac6e40'),'#f3b990',1.3);
+    for(let j=0;j<=4;j++)this.line([[1200-j,y+32+j*5],[1368+j,y+32+j*5]],'#f7d9ae95',1.1);
+    for(let j=-9;j<=9;j++)this.line([[1284+j*9,y+32],[1284+j*9.6,y+52]],'#ffe2be77',1);
+    this.rect(1193,y+6,182,52,6,this.grad(1193,y,1375,y+49,'#fff8df4f','#fff4d000','#fffbe62c','#fff6de00'));
+    this.shade(()=>this.rect(1245,y,78,11,4,this.v(y,11,'#8f4e20','#fff6ac','#c3701f'),'#7a4219',1),4,3);
+   }
+   for(const x of [1179,1389])for(const y of [391,459,526])this.oval(x,y,3,3,'#ffe5a1','#a36130',1);
+   // 盘体分成上下胚、蔬菜与底部两份组装位，食物由可交互图层绘制。
+   for(const [x,y,w,h,k] of [[1159,568,121,63,'cap'],[1284,568,121,63,'leaf'],[1159,633,121,63,'bun'],[1284,633,121,63,'tomato'],[1159,698,246,74]]){
+    this.shade(()=>this.rect(x,y,w,h,11,this.v(y,h,'#fffbdd','#ffe8b4','#d39a54'),'#91511e',1.8),4,5);
+    this.rect(x+7,y+6,w-14,h-13,8,this.v(y+6,h-13,'#be9158','#ffeab9','#fff4de'),'#fffae0',1.2);
+    if(k){this.shadow(x+w/2,y+h-14,49,9,.56);this.burgerPiece(k,x+w/2,y+h/2,0,1.09)}
+   }
   }
-  // 单品层使用一只宽抽屉，保留原玻璃的边角和反光。
-  const wide=(key,y,top)=>{
-   const sy=top?492:y;
-   c.drawImage(quiet,58,sy,43,98,58,y,43,98);
-   c.drawImage(quiet,101,sy,42,98,101,y,174,98);
-   c.drawImage(quiet,275,sy,56,98,275,y,56,98);
-   const img=this.art[key==='beef'?'red':'white'];
-   const piece=(x,h,angle,w)=>{
-    c.save();c.translate(x,y+h);c.rotate(angle);c.imageSmoothingQuality="high";
-    c.shadowColor='#6b2a0c9c';c.shadowBlur=6;c.shadowOffsetY=3;
-    c.drawImage(img,-w/2,-31,w,65);c.restore();
-   };
-   piece(150,49,top?-.13:.05,139);piece(238,54,top?.09:-.11,141);
-   c.fillStyle='rgba(255,228,178,.11)';c.fillRect(78,y+68,233,19);
-   c.drawImage(quiet,94,sy+64,45,8,77,y+64,235,8);
-  };
-  // 使用原画整格食材。跨列时按透视方向翻转盒沿，格子边界与点击范围同步换位。
-  const y=[492,590,688,786],x=[60,200],width=[139,128];
-  l.cells.forEach((k,i)=>{
-   const src=sourceKeys.indexOf(k),dst=i+2*(4-l.rows);
-   if(k===l.cells[i^1]&&(k==='beef'||k==='chicken')){
-    if(i%2===0)wide(k,y[dst>>1],i===0);
-    return;
-   }
-   if(src===dst&&(!offset||i>=2))return;
-   const sy=y[src>>1],dy=y[dst>>1],sx=x[src%2],dx=x[dst%2],w=width[dst%2];
-   c.save();c.translate(dx,dy);
-   if((src^dst)&1){c.translate(w,0);c.scale(-1,1)}
-   if(offset&&i<2){c.beginPath();c.roundRect(0,3,w,92,12);c.clip()}
-   c.drawImage(scene,sx,sy+2,width[src%2],94,0,2,w,94);
-   c.restore();
-  });
-  c.restore();
- };
+ });
 })();
+
+// 浓汤组合。玻璃内壁与 broth / blendContents 共用坐标变换，杯身、杯盖与旋钮始终固定。
+Object.assign(HK.View.prototype,{
+ soupTools(){
+  const c=this.c;
+  for(const [x,w] of [[663,67],[798,63]])this.shadow(x+6,536,w+19,19,.67);
+  const metal=(x,w)=>this.grad(x,0,x+w,0,'#694634','#ecddd1','#988a78','#fffcf6','#846654');
+  const enamel=(x,w)=>this.grad(x,0,x+w,0,'#10433d','#3c8478','#84c1a6','#397a68','#163f38');
+  const teal=(x,w)=>this.grad(x,0,x+w,0,'#377882','#a1e1d9','#dcf2e5','#90cecb','#386b68');
+  const gold=(x,w)=>this.grad(x,0,x+w,0,'#9a5425','#ffefbb','#e7ad5d','#814218');
+  const glass=(x,w)=>this.grad(x,0,x+w,0,'#644938aa','#fff3ddb0','#ffffff66','#f9ffff28','#fbffff8c','#fffefaab','#64493896');
+  this.rect(605,444,115,94,17,enamel(605,115),'#462a17',2);
+  this.rect(608,519,109,12,5,gold(608,109),'#553713',1);
+  this.rect(609,379,107,91,17,glass(609,107),'#624831',2);
+  this.oval(663,454,52,13,metal(609,107),'#703d28',1.8);
+  this.rect(656,379,14,74,6,metal(656,14),'#603a26',1);
+  this.oval(663,447,20,6,metal(643,40));
+  this.rect(603,362,119,24,12,metal(603,119),'#604424',1.8);
+  this.oval(663,364,59,16,this.v(351,28,'#5e9986','#355d46','#153f32'),'#79532d',2);
+  this.oval(663,352,17,6,'#ffecab','#7f4921',1.5);
+  this.rect(648,341,30,12,6,enamel(648,30),'#554322',1.5);
+  this.oval(663,341,14,4,'#7fb598','#31574a',1);
+  this.rect(605,461,115,14,7,metal(605,115),'#815c46',1);
+  this.oval(663,496,17,17,gold(645,36),'#552f16',2);
+  this.oval(663,496,12,12,'#fff3c9','#b6823d',1.4);
+  this.line([[663,496],[668,489]],'#91421b',2);
+  // 搅拌杯的弯把用半透明外缘和高光构成，底部只保留电机，没有额外接汤碗。
+  c.beginPath();c.moveTo(844,399);c.bezierCurveTo(886,390,862,453,847,454);c.lineTo(832,455);
+  this.fill(null,'#886d5b',13);this.fill(null,'#fef4dcaa',10);this.fill(null,'#fffdf4aa',4);
+  this.rect(746,472,104,66,19,teal(746,104),'#5a3927',2);
+  this.rect(745,523,106,12,6,metal(745,106),'#753f23',1);
+  c.beginPath();c.moveTo(750,380);c.lineTo(846,380);c.lineTo(833,478);
+  c.quadraticCurveTo(798,491,763,478);c.closePath();this.fill(glass(750,96),'#584f44',2);
+  this.line([[760,385],[770,461]],'#fffcf7ba',4);
+  this.line([[837,385],[828,462]],'#fff8eac9',2);
+  this.line([[777,455],[798,467],[818,457]],'#8e837b',4);
+  this.rect(758,472,80,13,6,metal(758,80),'#654329',1.7);
+  this.rect(747,370,102,14,7,teal(747,102),'#3f5449',1.8);
+  this.oval(798,370,51,13,this.v(356,25,'#a2dfdc','#639ca7','#316363'),'#355852',2);
+  this.rect(780,347,36,20,7,teal(780,36),'#335651',1.5);
+  this.oval(798,348,18,6,'#b2deda','#467471',1.5);
+  this.oval(798,504,16,17,metal(782,32),'#81563a',1.8);
+  this.rect(791,492,14,24,6,this.v(492,24,'#fffde5','#dcb579'),'#483525',1.3);
+  this.line([[798,494],[798,499]],'#75572b',2);
+ }
+});
 </script>
 <script>// 鱼油是餐外小费。小游戏、煎锅和客人的耐心使用同一时钟，暂停时一起停下。
 (()=>{
@@ -4917,17 +4967,12 @@ Object.assign(HK.View.prototype,{
    const {g}=this,t=g.t;
    if(!g.active||g.trial||g.index<2)return;
    const run=g.oilRun,drag=this.drag?.type==='oil';
-   if(g.oilLeft||run){
-    const id=run?'oilStop':'oil';
-    const hot=this.hit(id,9,137,130,126,()=>run?g.stopOil():g.beginOil());
-    const lit=run&&g.oilPosition()>=run.lo&&g.oilPosition()<=run.hi;
-    this.rim(74,199,127,118,24,lit?'jade':run?'coin':'milk',hot);
-    this.shadow(48,214,24,6,.3);this.oilBottle(47,190,run?-.15:-.08,.79);
-    this.text(lit?'滴入':'鱼油',97,177,23,lit?milk:pine,850,52);
-    this.text(lit?'命中区':run?'计时中':'×'+g.oilLeft,96,205,22,lit?milk:ink,800,52);
-    this.rect(23,222,102,26,13,run?'#713716':pine);
-    this.text('+'+g.oilValue+' 币',74,235,20,gold,850,95);
-   }else if(g.oilCoins)this.badge(75,180,'鱼油 +'+g.oilCoins,126);
+   const id=run?'oilStop':g.oilLeft?'oil':'oilEmpty';
+   const hot=this.hit(id,1202,54,109,61,()=>run?g.stopOil():g.beginOil());
+   const lit=run&&g.oilPosition()>=run.lo&&g.oilPosition()<=run.hi;
+   this.rim(1256,82,100,45,15,lit?'jade':run?'coin':'milk',hot);
+   this.oilBottle(1233,83,run?-.15:0,.53);
+   this.text('×'+g.oilLeft,1279,83,22,lit?milk:ink,850,41);
    for(const d of g.seats){
     if(!d||d.phase!=='in')continue;
     const x=seatX(g,d.seat);
@@ -5000,7 +5045,7 @@ Object.assign(HK.View.prototype,{
   if(meat){
    add('knife',92,food,'只点一下就能切好');
    add('pan',38+meat,food,'每份牛肉快 0.6 秒');
-   add('nonstick',burn?145:35,burn?'上局有肉煎糊了':food,'延长火候，熟肉自动保温');
+   add('nonstick',burn?145:35,burn?'上局有肉煎糊了':food,'多留 3 秒取走熟肉');
    add('auto',63+meat*3,food,'放上砧板自动切肉');
    add('double',meat>=4?70+meat*2:41,food,'两口锅能一起煎');
    add('autoPlate',66+meat*3,food,'肉煎好后自动装碗');
@@ -5090,11 +5135,11 @@ Object.assign(HK.View.prototype,{
   if(!g.rental||!g.active||g.oilRun||g.oilFeedback)return;
   if(g.t<4.4){
    this.alpha(1-ramp(g.t,3.8,4.4),()=>{
-    this.rect(505,2,430,73,22,this.v(2,73,'#2b7754','#104330'),gold,3);
-    this.text('体验卡已启用',720,21,20,gold);
-    this.text(g.rental.name+' · 仅限本局',720,51,26,milk,900,394);
+    this.rect(277,2,343,73,22,this.v(2,73,'#2b7754','#104330'),gold,3);
+    this.text('体验卡已启用',448,21,20,gold);
+    this.text(g.rental.name+' · 仅限本局',448,51,23,milk,900,324);
    });
-  }else this.badge(1347,199,'体验中',106);
+  }
  },
  benefitPanel(){
   const g=this.g,b=g.benefits(),a=b.advice,w=g.wallet,x=1182;
@@ -5199,7 +5244,7 @@ Object.assign(HK.View.prototype,{
   plate:['3 个餐位','备餐架增加 1 个餐位','bowl'],
   can:['','拖给狗狗，恢复 40% 耐心','tin'],
   auto:['手动切肉','肉放上砧板就会自动切好','knife'],
-  nonstick:['熟后 5 秒煎糊','熟后 3 秒自动移入空保温碗','skillet'],
+  nonstick:['熟后 5 秒煎糊','熟后 8 秒才会煎糊','skillet'],
   double:['单灶','两口锅能同时煎肉','range'],
   mixer:['搅打 1.8 秒','搅打只需 1 秒，一锅两碗','blender'],
   skilled:['单厢列车','一次送两碗','waiter'],
@@ -5217,12 +5262,12 @@ Object.assign(HK.View.prototype,{
  // 同一组水果共用一段教学；菜谱内容随刀具和自动装配能力变化。
  function recipeFor(g){
   const a=g.gear,meat=a.auto?'放上砧板自动切':a.knife?'点一次砧板':'点两次砧板';
-  const veg=a.autoPrep?'放上砧板自动切':a.prep?'点一次砧板':'点两次砧板';
+  const veg=a.autoPrep?'蔬果板自动切':a.prep?'点一次蔬果板':'点两次蔬果板';
   const meatSteps=k=>[['raw',k==='chicken'?'取出鸡肉':'取出牛肉'],['chop',meat],['fry','切好拖入锅'],['serve','煎熟拖给狗狗']];
   const menus={
-   1:['香煎牛排','beef',meatSteps('beef'),'也可以先放到备餐架，再拖给狗狗'],
+   1:['香煎牛排','beef',meatSteps('beef'),'点熟肉装碗，点玻璃碗直送，也可拖到备餐架'],
    2:['嫩煎鸡肉','chicken',meatSteps('chicken')],
-   3:['鲜切水果','berry',[['fruits','按订单取水果'],['chop',veg],['glass','自动装入空碗'],['serve','端碗拖给狗狗']],'额外小费 · 点鱼油，指针进入绿区时再点一下'],
+   3:['鲜切水果','berry',[['fruits','按订单取水果'],['chop',veg],['glass','自动装入空碗'],['serve','点碗或拖动直送']],'额外小费 · 点鱼油，指针进入绿区时再点一下'],
    5:['牛肉西兰花沙拉','green',[['fry','牛肉切好煎熟'],['meatBowl','熟肉放进玻璃碗'],['greens','切好西兰花'],['serve','同碗拌好直送']]],
    6:['全料牛肉沙拉','salad',[['meatBowl','熟牛肉装碗'],['greens','切好西兰花'],['carrot','再切胡萝卜'],['serve','同碗拌好直送']]],
    7:['牛肉汉堡','burger',a.burgerArm?[['oven','肉饼拖入烤箱'],['arm','出炉自动组装'],['serve','拖给狗狗']]:
@@ -5369,7 +5414,7 @@ Object.assign(HK.View.prototype,{
     return;
    }
    if(key==='blend'){
-    // 只旋转玻璃杯内的鸡丝和汤液，保持机身与手柄不动。
+    // 只旋转玻璃杯内的鸡肉和汤液，保持机身与手柄不动。
     fit('blender',139,151);
     this.c.save();this.c.beginPath();this.c.moveTo(-33,-37);this.c.lineTo(17,-37);
     this.c.lineTo(11,10);this.c.quadraticCurveTo(-8,16,-27,10);this.c.closePath();this.c.clip();
@@ -5431,6 +5476,7 @@ Object.assign(HK.View.prototype,{
 <script>
 // 仅在素材下载不完整时提示重试，避免手机白屏。
 if(globalThis.PACKED_ART["bay"]?.length!==146711||globalThis.PACKED_ART["beef"]?.length!==82691||globalThis.PACKED_ART["berry"]?.length!==54219||globalThis.PACKED_ART["blend"]?.length!==39415||globalThis.PACKED_ART["blender"]?.length!==39919||globalThis.PACKED_ART["block"]?.length!==331203||globalThis.PACKED_ART["bowl"]?.length!==48551||globalThis.PACKED_ART["broccoli"]?.length!==68051||globalThis.PACKED_ART["bun"]?.length!==50747||globalThis.PACKED_ART["burger"]?.length!==66295||globalThis.PACKED_ART["cap"]?.length!==50271||globalThis.PACKED_ART["carrot"]?.length!==53891||globalThis.PACKED_ART["chefFaces"]?.length!==627167||globalThis.PACKED_ART["chefHands"]?.length!==267479||globalThis.PACKED_ART["chicken"]?.length!==79559||globalThis.PACKED_ART["coins"]?.length!==43023||globalThis.PACKED_ART["cubes"]?.length!==60023||globalThis.PACKED_ART["dining"]?.length!==640247||globalThis.PACKED_ART["doors"]?.length!==367639||globalThis.PACKED_ART["fillet"]?.length!==62751||globalThis.PACKED_ART["florets"]?.length!==57039||globalThis.PACKED_ART["green"]?.length!==55359||globalThis.PACKED_ART["grilled"]?.length!==63099||globalThis.PACKED_ART["grilledBeef"]?.length!==58607||globalThis.PACKED_ART["grilledChicken"]?.length!==54271||globalThis.PACKED_ART["guava"]?.length!==49131||globalThis.PACKED_ART["hedge"]?.length!==107503||globalThis.PACKED_ART["kiwi"]?.length!==51135||globalThis.PACKED_ART["knife"]?.length!==79175||globalThis.PACKED_ART["leaf"]?.length!==50587||globalThis.PACKED_ART["outside"]?.length!==748191||globalThis.PACKED_ART["patty"]?.length!==56995||globalThis.PACKED_ART["pauseArt"]?.length!==122759||globalThis.PACKED_ART["pot"]?.length!==49471||globalThis.PACKED_ART["range"]?.length!==188103||globalThis.PACKED_ART["rawBeef"]?.length!==50159||globalThis.PACKED_ART["rawChicken"]?.length!==34987||globalThis.PACKED_ART["red"]?.length!==148207||globalThis.PACKED_ART["roast"]?.length!==115575||globalThis.PACKED_ART["salad"]?.length!==54343||globalThis.PACKED_ART["seared"]?.length!==160175||globalThis.PACKED_ART["shirt"]?.length!==11935||globalThis.PACKED_ART["shoe"]?.length!==6247||globalThis.PACKED_ART["shoes"]?.length!==6895||globalThis.PACKED_ART["shopArt"]?.length!==201567||globalThis.PACKED_ART["shreds"]?.length!==58727||globalThis.PACKED_ART["skillet"]?.length!==53951||globalThis.PACKED_ART["sleeve"]?.length!==6723||globalThis.PACKED_ART["soup"]?.length!==31671||globalThis.PACKED_ART["stand"]?.length!==62911||globalThis.PACKED_ART["steak"]?.length!==82391||globalThis.PACKED_ART["stock"]?.length!==50999||globalThis.PACKED_ART["tin"]?.length!==39599||globalThis.PACKED_ART["title"]?.length!==237475||globalThis.PACKED_ART["tomato"]?.length!==38659||globalThis.PACKED_ART["tray"]?.length!==3583||globalThis.PACKED_ART["victory"]?.length!==93699||globalThis.PACKED_ART["waitApron"]?.length!==14235||globalThis.PACKED_ART["waitBlouse"]?.length!==10195||globalThis.PACKED_ART["waitFront"]?.length!==13707||globalThis.PACKED_ART["waitHead"]?.length!==15319||globalThis.PACKED_ART["waitIdle"]?.length!==31127||globalThis.PACKED_ART["white"]?.length!==85391||globalThis.PACKED_ART["wholeBerry"]?.length!==56479||globalThis.PACKED_ART["wholeGuava"]?.length!==59887||globalThis.PACKED_ART["wholeKiwi"]?.length!==60755||globalThis.PACKED_ART["worktop"]?.length!==217031||globalThis.PACKED_ART["wrist"]?.length!==5347||globalThis.PACKED_ART["scene"]?.length!==445559||globalThis.PACKED_ART["quiet"]?.length!==389247||globalThis.PACKED_ART["express"]?.length!==333343||globalThis.PACKED_ART["foods"]?.length!==1295919||globalThis.PACKED_ART["gear"]?.length!==626167||globalThis.PACKED_ART["puppies"]?.length!==489415||globalThis.PACKED_ART["guests"]?.length!==659631||globalThis.PACKED_ART["starter"]?.length!==354079||globalThis.PACKED_ART["kits"]?.length!==602627||globalThis.PACKED_ART["trail0"]?.length!==895743||globalThis.PACKED_ART["trail1"]?.length!==876731||globalThis.PACKED_ART["trail2"]?.length!==1085395||globalThis.PACKED_ART["trail3"]?.length!==932551||globalThis.PACKED_ART["trail4"]?.length!==893615||globalThis.PACKED_ART["trail5"]?.length!==745627||globalThis.PACKED_ART["villagePups"]?.length!==164991||globalThis.PACKED_SOUND["bark"]?.length!==23420||globalThis.PACKED_SOUND["boil"]?.length!==166460||globalThis.PACKED_SOUND["cut1"]?.length!==15996||globalThis.PACKED_SOUND["cut2"]?.length!==15932||globalThis.PACKED_SOUND["dish"]?.length!==34620||globalThis.PACKED_SOUND["mixer"]?.length!==133500||globalThis.PACKED_SOUND["morning"]?.length!==1279100||globalThis.PACKED_SOUND["service"]?.length!==2046908||globalThis.PACKED_SOUND["sizzle"]?.length!==216380){const msg=document.getElementById("loading");msg.textContent="游戏素材未加载完整，点这里重试";msg.onclick=()=>location.reload()}else{
+
 
 // 入口只做资源加载、定时与窗口管理，打包文件可脱机启动。
 (async()=>{
